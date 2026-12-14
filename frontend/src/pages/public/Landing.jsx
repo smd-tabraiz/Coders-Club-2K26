@@ -20,6 +20,7 @@ import {
   sendContactMessage,
 } from '../../api/services';
 import Avatar from '../../components/ui/Avatar';
+import ClubLogo from '../../components/ui/ClubLogo';
 import Footer from '../../components/layout/Footer';
 import EventPosterPopup from '../../components/events/EventPosterPopup';
 import LandingBannerCarousel from '../../components/events/LandingBannerCarousel';
@@ -356,7 +357,6 @@ const Landing = () => {
   };
 
   const clubName = site?.clubName || 'Coders Club GPREC';
-  const shortCode = site?.shortCode || 'CC';
   const heroBadge = site?.heroBadge || 'G. Pulla Reddy Engineering College · Official Coding Chapter';
   const heroTitle = site?.heroTitle || 'Build, Compete &';
   const heroHighlight = site?.heroHighlight || 'Ship Real Software';
@@ -437,9 +437,7 @@ const Landing = () => {
       >
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between gap-6">
           <Link to="/" className="flex items-center gap-3 shrink-0">
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-secondary text-white font-extrabold text-base shadow-lg shadow-primary/30">
-              {shortCode}
-            </div>
+            <ClubLogo size="md" alt={`${clubName} Logo`} />
             <div className="leading-tight">
               <span className={`block font-extrabold text-base tracking-tight ${scrolled ? 'text-slate-900 dark:text-white' : 'text-white'}`}>
                 {clubName}

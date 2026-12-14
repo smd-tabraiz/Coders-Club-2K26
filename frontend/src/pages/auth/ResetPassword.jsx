@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Card from '../../components/ui/Card';
 import { resetPassword } from '../../api/auth.service';
+import ClubLogo from '../../components/ui/ClubLogo';
 
 const ResetPassword = () => {
   const { token } = useParams();
@@ -67,6 +68,7 @@ const ResetPassword = () => {
             <span>Back</span>
           </button>
           <div className="flex flex-col items-center mb-8 text-center">
+            <ClubLogo size="lg" className="mb-3 shadow-xl" />
             <h2 className="text-2xl font-extrabold text-white">New Password</h2>
             <p className="text-slate-400 text-sm mt-1">Set a secure password for your account</p>
           </div>

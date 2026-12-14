@@ -6,6 +6,7 @@ import { SUPERADMIN_MENU, SUPERADMIN_ROLE_CONFIG } from '../../pages/superadmin/
 import { ADMIN_MENU, ADMIN_ROLE_CONFIG } from '../../pages/admin/adminMenu';
 import { MEMBER_MENU, MEMBER_ROLE_CONFIG } from '../../pages/member/memberMenu';
 import { STUDENT_MENU, STUDENT_ROLE_CONFIG } from '../../pages/student/studentMenu';
+import ClubLogo from '../ui/ClubLogo';
 
 const ROLE_SIDEBAR_MAP = {
   superadmin: { menu: SUPERADMIN_MENU, cfg: SUPERADMIN_ROLE_CONFIG },
@@ -35,9 +36,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
       {/* Brand + Collapse Toggle */}
       <div className={`flex items-center justify-between gap-2 h-[72px] border-b border-slate-800/60 flex-shrink-0 ${isOpen ? 'px-4' : 'px-2.5'}`}>
         <NavLink to="/" className="flex items-center gap-3 min-w-0">
-          <div className={`flex-shrink-0 ${isOpen ? 'w-10 h-10 text-base' : 'w-9 h-9 text-sm'} rounded-xl bg-gradient-to-tr ${cfg.gradient} text-white font-black flex items-center justify-center shadow-lg transition-all`}>
-            CC
-          </div>
+          <ClubLogo size={isOpen ? 'md' : 'sm'} className="transition-all" />
           <AnimatePresence>
             {isOpen && (
               <motion.div initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0 }} className="overflow-hidden min-w-0">

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { HiEnvelope, HiCheckCircle, HiArrowLeft } from 'react-icons/hi2';
 import { forgotPassword } from '../../api/auth.service';
+import ClubLogo from '../../components/ui/ClubLogo';
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
@@ -47,9 +48,7 @@ const ForgotPassword = () => {
           </button>
 
           <div className="flex flex-col items-center mb-8 text-center">
-            <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-primary to-secondary text-white font-extrabold text-2xl shadow-xl shadow-primary/30 mb-3">
-              CC
-            </div>
+            <ClubLogo size="lg" className="mb-3 shadow-xl" />
             <h2 className="text-2xl font-extrabold text-white">Reset Password</h2>
             <p className="text-slate-400 text-sm mt-1">We'll send a recovery link to your inbox</p>
           </div>

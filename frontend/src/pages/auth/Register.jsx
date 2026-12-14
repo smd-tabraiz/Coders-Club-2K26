@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
+import ClubLogo from '../../components/ui/ClubLogo';
 import {
   HiUser, HiEnvelope, HiLockClosed, HiIdentification,
   HiPhone, HiEye, HiEyeSlash, HiAcademicCap, HiArrowLeft,
@@ -106,9 +107,7 @@ const Register = () => {
 
           {/* Brand Header */}
           <div className="flex flex-col items-center mb-8 text-center">
-            <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-primary to-secondary text-white font-extrabold text-2xl shadow-xl shadow-primary/30 mb-3">
-              CC
-            </div>
+            <ClubLogo size="lg" className="mb-3 shadow-xl" />
             <h2 className="text-2xl font-extrabold text-white">Create Account</h2>
             <p className="text-slate-400 text-sm mt-1">Join the official Coders Club GPREC community</p>
           </div>

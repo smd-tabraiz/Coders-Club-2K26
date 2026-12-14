@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { SiGithub, SiLinkedin, SiInstagram } from 'react-icons/si';
 import { getPublicSettings } from '../../api/services';
 import { useSocketEvent } from '../../hooks/useSocketEvent';
+import ClubLogo from '../ui/ClubLogo';
 
 const Footer = ({ settings: providedSettings }) => {
   const [fetchedSettings, setFetchedSettings] = useState(null);
@@ -28,7 +29,6 @@ const Footer = ({ settings: providedSettings }) => {
 
   const s = providedSettings || fetchedSettings || {};
   const clubName = s.clubName || 'Coders Club GPREC';
-  const shortCode = s.shortCode || 'CC';
   const footerDesc =
     s.footerDescription ||
     'The official student coding community at G. Pulla Reddy Engineering College — advancing DSA, software engineering, and collaborative building.';
@@ -42,9 +42,7 @@ const Footer = ({ settings: providedSettings }) => {
         {/* Brand */}
         <div className="space-y-4">
           <Link to="/" className="inline-flex items-center gap-3">
-            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-secondary text-white font-bold text-sm shadow-lg shadow-primary/25">
-              {shortCode}
-            </div>
+            <ClubLogo size="sm" alt={`${clubName} Logo`} />
             <span className="font-bold text-white text-lg tracking-tight">{clubName}</span>
           </Link>
           <p className="text-sm leading-relaxed text-slate-400">
