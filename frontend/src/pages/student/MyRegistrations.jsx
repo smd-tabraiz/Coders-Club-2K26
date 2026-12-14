@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { useSocketEvent } from '../../hooks/useSocketEvent';
 import { motion } from 'framer-motion';
 import { HiClipboardDocumentList, HiCalendarDays, HiMagnifyingGlass } from 'react-icons/hi2';
 import Card from '../../components/ui/Card';
@@ -7,9 +8,10 @@ import Badge from '../../components/ui/Badge';
 import { getMyRegistrations } from '../../api/registration.service';
 
 const statusVariant = (status) =>
-  status === 'completed' ? 'success' : status === 'confirmed' ? 'primary' : 'warning';
+  status === 'absent' ? 'warning' : 'success';
 
 const categoryColors = {
+  competition: 'primary', workshop: 'secondary', hackathon: 'warning', seminar: 'success',
   Contest: 'primary', Workshop: 'secondary', Hackathon: 'warning', Training: 'success',
 };
 
@@ -19,26 +21,34 @@ const MyRegistrations = () => {
   const [filterStatus, setFilterStatus] = useState('all');
   const [loading, setLoading] = useState(true);
 
-  const fetchRegistrations = async () => {
+  const fetchRegistrations = useCallback(async () => {
     try {
       const res = await getMyRegistrations();
-      setRegistrations(res.data.data);
+      setRegistrations(res.data.data || []);
     } catch (error) {
       console.error('Failed to fetch registrations:', error);
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchRegistrations();
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) void fetchRegistrations();
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchRegistrations]);
+
+  useSocketEvent('registrations:updated', fetchRegistrations);
+  useSocketEvent('events:updated', fetchRegistrations);
+
   const filtered = registrations.filter(r => {
-    const eventName = r.eventId?.title || r.event || '';
+    const eventName = r.eventId?.name || r.eventId?.title || r.event || '';
+    const normalizedStatus = r.status === 'attended' || r.checkedIn ? 'completed' : 'registered';
     const matchSearch = eventName.toLowerCase().includes(search.toLowerCase());
-    // Mapped backend status to frontend display styles for this component
-    const normalizedStatus = r.status === 'attended' || r.checkedIn ? 'completed' : r.status === 'approved' ? 'confirmed' : 'registered';
     const matchStatus = filterStatus === 'all' || normalizedStatus === filterStatus;
     return matchSearch && matchStatus;
   });
@@ -86,8 +96,7 @@ const MyRegistrations = () => {
           className="px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/50">
           <option value="all">All Status</option>
           <option value="registered">Registered</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="completed">Completed</option>
+          <option value="completed">Attended / Completed</option>
         </select>
       </div>
 
@@ -103,10 +112,16 @@ const MyRegistrations = () => {
             <Card className="h-full flex flex-col gap-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-slate-800 dark:text-white text-base leading-tight">{reg.event}</h3>
+                  <h3 className="font-bold text-slate-800 dark:text-white text-base leading-tight">
+                    {reg.eventId?.name || reg.eventId?.title || reg.event}
+                  </h3>
                   <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                    <Badge variant={categoryColors[reg.category] || 'secondary'}>{reg.category}</Badge>
-                    <Badge variant={statusVariant(reg.status)}>{reg.status}</Badge>
+                    <Badge variant={categoryColors[reg.eventId?.category || reg.category] || 'secondary'}>
+                      {reg.eventId?.category || reg.category || 'Event'}
+                    </Badge>
+                    <Badge variant={statusVariant(reg.status)}>
+                      {['pending', 'approved'].includes(reg.status) ? 'registered' : (reg.status || 'registered')}
+                    </Badge>
                   </div>
                 </div>
               </div>
@@ -133,7 +148,7 @@ const MyRegistrations = () => {
               </div>
 
               <div className="mt-auto pt-3 border-t border-slate-200/10">
-                <Link to={`/dashboard/events`}
+                <Link to={reg.eventId?._id ? `/dashboard/events/${reg.eventId._id}` : '/dashboard/events'}
                   className="text-xs text-primary font-semibold hover:underline">
                   View Event Details →
                 </Link>

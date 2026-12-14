@@ -1,30 +1,49 @@
 /**
  * registration.service.js
- * Handles student event registration API calls.
- * Called by: AdminRegistrations.jsx, MyRegistrations.jsx, EventDetail.jsx
+ * Handles student event registration API calls & CSV export.
  */
 import api from './axios';
 
-// Get all registrations (admin/superadmin/member)
 export const getAllRegistrations = (params = {}) =>
   api.get('/registrations', { params });
 
-// Get registrations for a specific event (admin/superadmin)
 export const getRegistrationsByEvent = (eventId) =>
   api.get('/registrations', { params: { event: eventId } });
 
-// Get the logged-in student's own registrations
 export const getMyRegistrations = () =>
   api.get('/registrations/my');
 
-// Register for an event (student/member)
-export const registerForEvent = (eventId, teamData = {}) =>
-  api.post('/registrations', { event: eventId, ...teamData });
+export const registerForEvent = (eventId, payload = {}) =>
+  api.post('/registrations', { event: eventId, ...payload });
 
-// Update registration status — approve or reject (admin/superadmin only)
 export const updateRegistrationStatus = (id, status) =>
   api.patch(`/registrations/${id}/status`, { status });
 
-// Cancel/delete a registration
+export const checkInParticipant = (ticketId) =>
+  api.post('/registrations/checkin', { ticketId });
+
+export const submitFeedback = (id, feedback) =>
+  api.post(`/registrations/${id}/feedback`, feedback);
+
 export const cancelRegistration = (id) =>
   api.delete(`/registrations/${id}`);
+
+export const downloadRegistrationsCsv = async (params = {}, fallbackFilename = 'registrations.csv') => {
+  const res = await api.get('/registrations/export', {
+    params,
+    responseType: 'blob',
+  });
+
+  const disposition = res.headers?.['content-disposition'] || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match?.[1] || fallbackFilename;
+
+  const blobUrl = URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(blobUrl);
+};

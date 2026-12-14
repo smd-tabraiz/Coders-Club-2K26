@@ -1,6 +1,9 @@
-import React from 'react';
+import { useState } from 'react';
 
 const Avatar = ({ src, name = '', size = 'md', className = '' }) => {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const imgFailed = Boolean(src) && failedSrc === src;
+
   const sizeClasses = {
     sm: 'w-8 h-8 text-xs',
     md: 'w-12 h-12 text-sm',
@@ -10,22 +13,19 @@ const Avatar = ({ src, name = '', size = 'md', className = '' }) => {
 
   const getInitials = (fullName) => {
     if (!fullName) return 'C';
-    const parts = fullName.split(' ');
-    const initials = parts.map(p => p[0]).join('');
+    const parts = fullName.trim().split(/\s+/);
+    const initials = parts.map((p) => p[0]).join('');
     return initials.substring(0, 2).toUpperCase();
   };
 
   return (
     <div className={`relative inline-block ${className}`}>
-      {src ? (
+      {src && !imgFailed ? (
         <img
           src={src}
           alt={name}
           className={`object-cover rounded-full border border-slate-200/50 dark:border-slate-800/50 ${sizeClasses[size]}`}
-          onError={(e) => {
-            e.target.onerror = null;
-            e.target.style.display = 'none'; // hide broken img and show initials fallback
-          }}
+          onError={() => setFailedSrc(src)}
         />
       ) : (
         <div

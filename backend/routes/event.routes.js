@@ -8,39 +8,67 @@ const {
   updateEvent,
   deleteEvent,
   getEventAnalytics,
+  downloadParticipantsTemplate,
+  downloadEventParticipantsExcel,
+  syncEventParticipantsExcel,
 } = require('../controllers/eventController');
 
 const { protect } = require('../middleware/auth');
 const { authorize } = require('../middleware/roleGuard');
 const { validateEvent } = require('../middleware/validate');
-const upload = require('../middleware/upload');
+const { uploadEventWithExcel } = require('../middleware/upload');
+
+// ─── Admin Excel Template & Sync Endpoints ──────────────────────
+router.get(
+  '/participants-template',
+  protect,
+  authorize('admin', 'superadmin'),
+  downloadParticipantsTemplate
+);
 
 // ─── Public Routes (no login required) ──────────────────────────
-router.get('/', getEvents);            // Anyone can browse events
-router.get('/:id', getEventById);     // Anyone can view event details
+router.get('/', getEvents);
+router.get('/:id', getEventById);
 
-// ─── Protected Routes (login required) ──────────────────────────
+// ─── Protected Admin / SuperAdmin Event Routes ──────────────────
+const eventMediaUpload = uploadEventWithExcel.fields([
+  { name: 'banner', maxCount: 1 },
+  { name: 'posters', maxCount: 5 },
+  { name: 'participantsExcel', maxCount: 1 },
+]);
 
-// Create Event — Admin or SuperAdmin only
 router.post(
   '/',
   protect,
   authorize('admin', 'superadmin'),
-  upload.single('banner'),
+  eventMediaUpload,
   validateEvent,
   createEvent
 );
 
-// Update Event — Admin or SuperAdmin only
 router.put(
   '/:id',
   protect,
   authorize('admin', 'superadmin'),
-  upload.single('banner'),
+  eventMediaUpload,
   updateEvent
 );
 
-// Delete Event — Admin or SuperAdmin only
+router.post(
+  '/:id/sync-excel',
+  protect,
+  authorize('admin', 'superadmin'),
+  uploadEventWithExcel.single('participantsExcel'),
+  syncEventParticipantsExcel
+);
+
+router.get(
+  '/:id/participants-excel',
+  protect,
+  authorize('admin', 'superadmin', 'member'),
+  downloadEventParticipantsExcel
+);
+
 router.delete(
   '/:id',
   protect,
@@ -48,7 +76,6 @@ router.delete(
   deleteEvent
 );
 
-// Event Analytics — Admin or SuperAdmin only
 router.get(
   '/:id/analytics',
   protect,

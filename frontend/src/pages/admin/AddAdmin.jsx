@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { HiUserPlus, HiCheckCircle, HiShieldCheck, HiInformationCircle } from 'react-icons/hi2';
 import Card from '../../components/ui/Card';

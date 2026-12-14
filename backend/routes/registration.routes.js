@@ -5,6 +5,7 @@ const {
   registerForEvent,
   getMyRegistrations,
   getAllRegistrations,
+  exportRegistrations,
   updateRegistrationStatus,
   checkIn,
   submitFeedback,
@@ -33,6 +34,9 @@ router.delete('/:id', cancelRegistration);
 // ─── Admin / SuperAdmin Routes ───────────────────────────────────
 // Get ALL registrations (for admin dashboard)
 router.get('/', authorize('superadmin', 'admin', 'member'), getAllRegistrations);
+
+// Export ALL matching registrations as CSV (admin/superadmin/member)
+router.get('/export', authorize('superadmin', 'admin', 'member'), exportRegistrations);
 
 // Approve or reject a registration
 router.patch('/:id/status', authorize('superadmin', 'admin'), updateRegistrationStatus);

@@ -33,3 +33,35 @@ export const deleteEvent = (id) =>
 // Get analytics for a specific event (admin/superadmin only)
 export const getEventAnalytics = (id) =>
   api.get(`/events/${id}/analytics`);
+
+const triggerBlobDownload = (res, fallbackFilename) => {
+  const disposition = res.headers?.['content-disposition'] || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const resolvedName = match?.[1] || fallbackFilename;
+  const contentType =
+    res.headers?.['content-type'] ||
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const blobUrl = URL.createObjectURL(new Blob([res.data], { type: contentType }));
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.setAttribute('download', resolvedName);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(blobUrl);
+};
+
+export const downloadParticipantsTemplate = async () => {
+  const res = await api.get('/events/participants-template', { responseType: 'blob' });
+  triggerBlobDownload(res, 'event-participants-template.xlsx');
+};
+
+export const downloadEventParticipantsExcel = async (id, fallbackFilename = 'participants.xlsx') => {
+  const res = await api.get(`/events/${id}/participants-excel`, { responseType: 'blob' });
+  triggerBlobDownload(res, fallbackFilename);
+};
+
+export const syncEventParticipantsExcel = (id, formData) =>
+  api.post(`/events/${id}/sync-excel`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });

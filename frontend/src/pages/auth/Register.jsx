@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import {
   HiUser, HiEnvelope, HiLockClosed, HiIdentification,
-  HiPhone, HiEye, HiEyeSlash, HiAcademicCap
+  HiPhone, HiEye, HiEyeSlash, HiAcademicCap, HiArrowLeft,
 } from 'react-icons/hi2';
 
-const DEPARTMENTS = ['CSE', 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL'];
+const DEPARTMENTS = ['CSE', 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL', 'CSD', 'CSM', 'CAI'];
 const YEARS = [
   { value: '1', label: '1st Year' },
   { value: '2', label: '2nd Year' },
@@ -68,9 +68,11 @@ const Register = () => {
 
     setLoading(true);
     try {
-      const result = await register({ ...formData, year: parseInt(formData.year) });
+      const result = await register({ ...formData, year: parseInt(formData.year, 10) });
       if (result.success) {
         navigate('/dashboard');
+      } else {
+        setError(result.message || 'Registration failed. Please try again.');
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed. Please try again.');
@@ -92,6 +94,15 @@ const Register = () => {
         className="w-full max-w-2xl z-10"
       >
         <div className="bg-slate-900/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-8">
+          <button
+            type="button"
+            onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/login'))}
+            aria-label="Go back"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white transition-colors mb-4"
+          >
+            <HiArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
 
           {/* Brand Header */}
           <div className="flex flex-col items-center mb-8 text-center">

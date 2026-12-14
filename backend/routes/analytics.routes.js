@@ -1,12 +1,21 @@
 const express = require('express');
 const router = express.Router();
-const { getOverviewStats, getMemberGrowth, getEventStats, getRevenueStats } = require('../controllers/analyticsController');
+const {
+  getPublicStats,
+  getOverviewStats,
+  getMemberGrowth,
+  getEventStats,
+  getRevenueStats,
+} = require('../controllers/analyticsController');
 const { protect } = require('../middleware/auth');
 const { authorize } = require('../middleware/roleGuard');
 
-router.use(protect);
-router.use(authorize('admin', 'superadmin'));
+router.get('/public-stats', getPublicStats);
 
+router.use(protect);
+router.use(authorize('admin', 'superadmin', 'member'));
+
+router.get('/', getOverviewStats);
 router.get('/overview', getOverviewStats);
 router.get('/member-growth', getMemberGrowth);
 router.get('/events', getEventStats);

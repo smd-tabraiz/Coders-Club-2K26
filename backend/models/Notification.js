@@ -7,6 +7,14 @@ const NotificationSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    broadcastId: {
+      type: String,
+      index: true,
+    },
+    target: {
+      type: String,
+      default: 'All of them',
+    },
     title: {
       type: String,
     },

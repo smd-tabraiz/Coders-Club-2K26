@@ -1,14 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { HiCalendarDays, HiPlusCircle, HiPencilSquare, HiTrash, HiMagnifyingGlass, HiEye } from 'react-icons/hi2';
+import { HiCalendarDays, HiPlusCircle, HiPencilSquare, HiTrash, HiMagnifyingGlass, HiEye, HiArrowDownTray } from 'react-icons/hi2';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import { useAuth } from '../../context/AuthContext';
+import { useSocketEvent } from '../../hooks/useSocketEvent';
 import { getAllEvents, deleteEvent, updateEvent } from '../../api/event.service';
+import { downloadRegistrationsCsv } from '../../api/registration.service';
 
 const categoryColors = {
   Contest: 'primary', Workshop: 'secondary', Hackathon: 'warning', Training: 'success',
+  competition: 'primary', workshop: 'secondary', hackathon: 'warning', seminar: 'success',
 };
 
 const AdminEvents = () => {
@@ -19,20 +22,29 @@ const AdminEvents = () => {
   const [filterStatus, setFilterStatus] = useState('all');
   const [loading, setLoading] = useState(true);
 
-  const fetchEvents = async () => {
+  const loadEvents = useCallback(async () => {
     try {
       const res = await getAllEvents();
-      setEvents(res.data.data);
+      setEvents(res.data.data || []);
     } catch (error) {
       console.error('Failed to fetch events:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchEvents();
-  }, []);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) void loadEvents();
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadEvents]);
+
+  useSocketEvent('events:updated', loadEvents);
+  useSocketEvent('registrations:updated', loadEvents);
 
   const filtered = events.filter(e => {
     const matchSearch = e.name?.toLowerCase().includes(search.toLowerCase()) || false;
@@ -51,23 +63,24 @@ const AdminEvents = () => {
     }
   };
 
-  const toggleStatus = async (id) => {
-    const targetEvent = events.find(e => e._id === id);
-    if (!targetEvent) return;
-    const newStatus = targetEvent.status === 'upcoming' ? 'completed' : 'upcoming';
-    
-    // For updateEvent API, since it usually expects FormData due to multer, 
-    // we can either update backend to handle JSON or just mock the state update if it fails.
-    // In our backend, eventController.updateEvent handles both JSON and FormData if multer is configured flexibly.
+  const handleStatusChange = async (id, nextStatus) => {
     try {
-      // Create FormData to bypass multer requirement safely, or just send JSON
       const fd = new FormData();
-      fd.append('status', newStatus);
+      fd.append('status', nextStatus);
       const res = await updateEvent(id, fd);
       setEvents(prev => prev.map(e => e._id === id ? res.data.data : e));
     } catch (error) {
       console.error('Failed to update status', error);
       alert(error.response?.data?.message || 'Failed to update status');
+    }
+  };
+
+  const handleExportEvent = async (ev) => {
+    try {
+      const slug = (ev.name || 'event').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      await downloadRegistrationsCsv({ event: ev._id }, `${slug}-registrations.csv`);
+    } catch (error) {
+      alert(error.response?.data?.message || 'Failed to download event registrations');
     }
   };
 
@@ -80,7 +93,6 @@ const AdminEvents = () => {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold text-slate-800 dark:text-white flex items-center gap-3">
@@ -97,13 +109,7 @@ const AdminEvents = () => {
           </Link>
         )}
       </div>
-      {!canEdit && (
-        <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
-          👁️ Club Member — Read-Only View. You can see all events but cannot create, edit, or delete.
-        </div>
-      )}
 
-      {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total Events', value: counts.total, color: 'text-slate-800 dark:text-white' },
@@ -120,7 +126,6 @@ const AdminEvents = () => {
         ))}
       </div>
 
-      {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1 max-w-sm">
           <input
@@ -139,11 +144,11 @@ const AdminEvents = () => {
         >
           <option value="all">All Status</option>
           <option value="upcoming">Upcoming</option>
+          <option value="ongoing">Ongoing</option>
           <option value="completed">Completed</option>
         </select>
       </div>
 
-      {/* Events Table */}
       <Card className="p-0 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -187,9 +192,15 @@ const AdminEvents = () => {
                   </td>
                   <td className="px-5 py-4 text-center">
                     {canEdit ? (
-                      <button onClick={() => toggleStatus(ev._id)}>
-                        <Badge variant={ev.status === 'upcoming' ? 'primary' : 'success'}>{ev.status}</Badge>
-                      </button>
+                      <select
+                        value={ev.status || 'upcoming'}
+                        onChange={(e) => handleStatusChange(ev._id, e.target.value)}
+                        className="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 outline-none capitalize cursor-pointer"
+                      >
+                        <option value="upcoming">upcoming</option>
+                        <option value="ongoing">ongoing</option>
+                        <option value="completed">completed</option>
+                      </select>
                     ) : (
                       <Badge variant={ev.status === 'upcoming' ? 'primary' : 'success'}>{ev.status}</Badge>
                     )}
@@ -199,12 +210,20 @@ const AdminEvents = () => {
                       <Link to={`/dashboard/events/${ev._id}`} className="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 transition-colors" title="View">
                         <HiEye className="w-4 h-4" />
                       </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleExportEvent(ev)}
+                        className="p-2 rounded-lg hover:bg-emerald-500/10 text-emerald-500 transition-colors cursor-pointer"
+                        title="Download Student Data (CSV)"
+                      >
+                        <HiArrowDownTray className="w-4 h-4" />
+                      </button>
                       {canEdit && (
                         <>
                           <Link to={`/dashboard/events/${ev._id}/edit`} className="p-2 rounded-lg hover:bg-secondary/10 text-secondary transition-colors" title="Edit">
                             <HiPencilSquare className="w-4 h-4" />
                           </Link>
-                          <button onClick={() => handleDelete(ev._id)} className="p-2 rounded-lg hover:bg-rose-500/10 text-rose-500 transition-colors" title="Delete">
+                          <button onClick={() => handleDelete(ev._id)} className="p-2 rounded-lg hover:bg-rose-500/10 text-rose-500 transition-colors cursor-pointer" title="Delete">
                             <HiTrash className="w-4 h-4" />
                           </button>
                         </>

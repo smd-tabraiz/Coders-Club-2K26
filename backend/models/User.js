@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 
 const UserSchema = new mongoose.Schema(
   {
@@ -48,7 +49,7 @@ const UserSchema = new mongoose.Schema(
     },
     photo: {
       type: String,
-      default: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=60',
+      default: '',
     },
     linkedIn: {
       type: String,
@@ -67,6 +68,18 @@ const UserSchema = new mongoose.Schema(
     isSuperAdminLocked: {
       type: Boolean,
       default: false,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    resetPasswordToken: {
+      type: String,
+      select: false,
+    },
+    resetPasswordExpire: {
+      type: Date,
+      select: false,
     },
     badges: [
       {
@@ -88,7 +101,7 @@ const UserSchema = new mongoose.Schema(
     },
     attendance: {
       type: Number,
-      default: 100, // percentage
+      default: 0, // percentage
     },
     ranking: {
       type: Number,
@@ -101,9 +114,9 @@ const UserSchema = new mongoose.Schema(
 );
 
 // Encrypt password using bcrypt
-UserSchema.pre('save', async function (next) {
+UserSchema.pre('save', async function () {
   if (!this.isModified('password')) {
-    next();
+    return;
   }
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
@@ -112,6 +125,20 @@ UserSchema.pre('save', async function (next) {
 // Match user entered password to hashed password in database
 UserSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
+};
+
+// Generate and hash password reset token (single-use, 15 minute expiry)
+UserSchema.methods.getResetPasswordToken = function () {
+  const resetToken = crypto.randomBytes(32).toString('hex');
+
+  this.resetPasswordToken = crypto
+    .createHash('sha256')
+    .update(resetToken)
+    .digest('hex');
+
+  this.resetPasswordExpire = new Date(Date.now() + 15 * 60 * 1000);
+
+  return resetToken;
 };
 
 module.exports = mongoose.model('User', UserSchema);

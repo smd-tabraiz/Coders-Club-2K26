@@ -1,7 +1,20 @@
 const cloudinary = require('cloudinary').v2;
 
-// Configure Cloudinary only if credentials are set
-if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
+const isConfigured = () => {
+  const name = process.env.CLOUDINARY_CLOUD_NAME;
+  const key = process.env.CLOUDINARY_API_KEY;
+  const secret = process.env.CLOUDINARY_API_SECRET;
+  return Boolean(
+    name &&
+      key &&
+      secret &&
+      !name.startsWith('dummy') &&
+      !key.startsWith('dummy') &&
+      !secret.startsWith('dummy')
+  );
+};
+
+if (isConfigured()) {
   cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
     api_key: process.env.CLOUDINARY_API_KEY,
@@ -9,24 +22,21 @@ if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && proce
   });
 }
 
-const uploadToCloudinary = async (fileBuffer, folderName) => {
-  // If credentials are not set, return a high-quality placeholder URL based on folder
-  if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
-    console.log('Cloudinary credentials missing, using placeholder URL');
-    if (folderName === 'banners') {
-      return 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&auto=format&fit=crop&q=60';
-    }
-    return 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=60'; // profile placeholder
+const toDataUri = (fileBuffer, mimetype = 'image/jpeg') =>
+  `data:${mimetype};base64,${fileBuffer.toString('base64')}`;
+
+const uploadToCloudinary = async (fileBuffer, folderName, mimetype = 'image/jpeg') => {
+  if (!isConfigured()) {
+    return toDataUri(fileBuffer, mimetype);
   }
 
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const uploadStream = cloudinary.uploader.upload_stream(
-      { folder: `codersclub/${folderName}` },
+      { folder: `codersclub/${folderName}`, resource_type: 'auto' },
       (error, result) => {
         if (error) {
           console.error('Cloudinary Upload Error:', error);
-          // Fallback to placeholder on upload failure to avoid crashing
-          resolve('https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&auto=format&fit=crop&q=60');
+          resolve(toDataUri(fileBuffer, mimetype));
         } else {
           resolve(result.secure_url);
         }

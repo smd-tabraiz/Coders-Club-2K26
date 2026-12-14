@@ -1,20 +1,28 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { HiEnvelope, HiCheckCircle } from 'react-icons/hi2';
+import { HiEnvelope, HiCheckCircle, HiArrowLeft } from 'react-icons/hi2';
+import { forgotPassword } from '../../api/auth.service';
 
 const ForgotPassword = () => {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState('');
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
+    setError('');
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      await forgotPassword(email);
       setSuccess(true);
-    }, 1200);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to process reset request. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -29,6 +37,14 @@ const ForgotPassword = () => {
         className="w-full max-w-md z-10"
       >
         <div className="bg-slate-900/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-8">
+          <button
+            type="button"
+            onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/login'))}
+            aria-label="Go back"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white mb-4 transition-colors cursor-pointer"
+          >
+            <HiArrowLeft className="w-4 h-4" /> Back
+          </button>
 
           <div className="flex flex-col items-center mb-8 text-center">
             <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-primary to-secondary text-white font-extrabold text-2xl shadow-xl shadow-primary/30 mb-3">
@@ -52,6 +68,11 @@ const ForgotPassword = () => {
             </div>
           ) : (
             <form onSubmit={onSubmit} className="space-y-5">
+              {error && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium text-center">
+                  {error}
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-semibold text-slate-400 mb-1.5">Registered Email</label>
                 <div className="relative">

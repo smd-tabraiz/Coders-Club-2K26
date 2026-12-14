@@ -1,51 +1,61 @@
-import React, { Suspense } from 'react';
+import { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
-// Layout
-import DashboardLayout from './components/layout/DashboardLayout';
+// Layout & Route Guards
+const DashboardLayout = lazy(() => import('./components/layout/DashboardLayout'));
 import ProtectedRoute from './components/common/ProtectedRoute';
 import GuestRoute from './components/common/GuestRoute';
 import Spinner from './components/ui/Spinner';
+import { useAuth } from './context/AuthContext';
 
-// ── Pages: Public
-import Landing from './pages/Landing';
+// Public (eager for instant initial load on /)
+import Landing from './pages/public/Landing';
 
-// ── Pages: Auth
-import Login from './pages/auth/Login';
-import Register from './pages/auth/Register';
-import ForgotPassword from './pages/auth/ForgotPassword';
-import ResetPassword from './pages/auth/ResetPassword';
+// Auth (lazy-loaded)
+const Login = lazy(() => import('./pages/auth/Login'));
+const Register = lazy(() => import('./pages/auth/Register'));
+const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
 
-// ── Pages: Dashboard (all authenticated roles)
-import Home from './pages/dashboard/Home';
-import Events from './pages/dashboard/Events';
-import EventDetail from './pages/dashboard/EventDetail';
-import Teams from './pages/dashboard/Teams';
-import TeamBatch from './pages/dashboard/TeamBatch';
-import Gallery from './pages/dashboard/Gallery';
-import Analytics from './pages/dashboard/Analytics';
-import Notifications from './pages/dashboard/Notifications';
-import Search from './pages/dashboard/Search';
-import Profile from './pages/dashboard/Profile';
-import Contact from './pages/dashboard/Contact';
-import Leaderboard from './pages/dashboard/Leaderboard';
+// SuperAdmin & Admin CMS / User Control (lazy-loaded)
+const SuperAdminDashboard = lazy(() => import('./pages/superadmin/SuperAdminDashboard'));
+const UserManagement = lazy(() => import('./pages/superadmin/UserManagement'));
+const SystemSettings = lazy(() => import('./pages/superadmin/SystemSettings'));
 
-// ── Pages: Student-specific
-import MyRegistrations from './pages/student/MyRegistrations';
+// Admin (lazy-loaded)
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const CreateEvent = lazy(() => import('./pages/admin/CreateEvent'));
+const AdminEvents = lazy(() => import('./pages/admin/AdminEvents'));
+const AdminRegistrations = lazy(() => import('./pages/admin/AdminRegistrations'));
+const AdminNotifications = lazy(() => import('./pages/admin/AdminNotifications'));
+const ContactMessages = lazy(() => import('./pages/admin/ContactMessages'));
+const CertificateManagement = lazy(() => import('./pages/admin/CertificateManagement'));
+const AddAdmin = lazy(() => import('./pages/admin/AddAdmin'));
 
-// ── Pages: Admin + SuperAdmin (edit access)
-import CreateEvent from './pages/dashboard/CreateEvent';
-import AdminEvents from './pages/admin/AdminEvents';
-import AdminRegistrations from './pages/admin/AdminRegistrations';
-import AdminNotifications from './pages/admin/AdminNotifications';
-import AddAdmin from './pages/admin/AddAdmin';
+// Club Member (lazy-loaded)
+const MemberDashboard = lazy(() => import('./pages/member/MemberDashboard'));
+const MemberEvents = lazy(() => import('./pages/member/MemberEvents'));
+const MemberRegistrations = lazy(() => import('./pages/member/MemberRegistrations'));
 
-// ── Pages: Club Member + Admin + SuperAdmin (view or manage)
-// (AdminEvents and AdminRegistrations already handle read-only for members via canEdit)
+// Student (lazy-loaded)
+const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard'));
+const MyRegistrations = lazy(() => import('./pages/student/MyRegistrations'));
 
-// ── Pages: SuperAdmin only
-import UserManagement from './pages/superadmin/UserManagement';
-import SystemSettings from './pages/superadmin/SystemSettings';
+// Shared Dashboard Pages (lazy-loaded)
+const Events = lazy(() => import('./pages/shared/Events'));
+const EventDetail = lazy(() => import('./pages/shared/EventDetail'));
+const EventRegister = lazy(() => import('./pages/shared/EventRegister'));
+const Teams = lazy(() => import('./pages/shared/Teams'));
+const TeamBatch = lazy(() => import('./pages/shared/TeamBatch'));
+const Gallery = lazy(() => import('./pages/shared/Gallery'));
+const Analytics = lazy(() => import('./pages/shared/Analytics'));
+const Notifications = lazy(() => import('./pages/shared/Notifications'));
+const Search = lazy(() => import('./pages/shared/Search'));
+const Profile = lazy(() => import('./pages/shared/Profile'));
+const Contact = lazy(() => import('./pages/shared/Contact'));
+const MyQueries = lazy(() => import('./pages/shared/MyQueries'));
+const Leaderboard = lazy(() => import('./pages/shared/Leaderboard'));
+const MyCertificates = lazy(() => import('./pages/shared/MyCertificates'));
 
 const LoadingFallback = () => (
   <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
@@ -53,15 +63,24 @@ const LoadingFallback = () => (
   </div>
 );
 
+const RoleHomeRouter = () => {
+  const { user } = useAuth();
+  const role = user?.role || 'student';
+  if (role === 'superadmin') return <SuperAdminDashboard />;
+  if (role === 'admin') return <AdminDashboard />;
+  if (role === 'member') return <MemberDashboard />;
+  return <StudentDashboard />;
+};
+
 function App() {
   return (
     <Router>
       <Suspense fallback={<LoadingFallback />}>
         <Routes>
-          {/* ── Public ─────────────────────────────────────────── */}
+          {/* Public */}
           <Route path="/" element={<Landing />} />
 
-          {/* ── Guest-only auth pages ───────────────────────────── */}
+          {/* Guest-only auth pages */}
           <Route element={<GuestRoute />}>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
@@ -69,55 +88,59 @@ function App() {
             <Route path="/reset-password/:token" element={<ResetPassword />} />
           </Route>
 
-          {/* ── Protected: All authenticated roles ─────────────── */}
+          {/* Protected: All authenticated roles */}
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<DashboardLayout />}>
+              {/* Role-specific home */}
+              <Route index element={<RoleHomeRouter />} />
 
-              {/* Common (all 4 roles) */}
-              <Route index element={<Home />} />
+              {/* Shared pages */}
               <Route path="profile" element={<Profile />} />
+              <Route path="my-certificates" element={<MyCertificates />} />
               <Route path="gallery" element={<Gallery />} />
               <Route path="search" element={<Search />} />
-
-              {/* Student + all */}
               <Route path="notifications" element={<Notifications />} />
               <Route path="contact" element={<Contact />} />
+              <Route path="my-queries" element={<MyQueries />} />
               <Route path="leaderboard" element={<Leaderboard />} />
               <Route path="events" element={<Events />} />
               <Route path="events/:id" element={<EventDetail />} />
+              <Route path="events/:id/register" element={<EventRegister />} />
               <Route path="teams" element={<Teams />} />
               <Route path="teams/:teamId/batch" element={<TeamBatch />} />
-              <Route path="analytics" element={<Analytics />} />
 
               {/* Student-only */}
               <Route element={<ProtectedRoute roles={['student']} />}>
                 <Route path="my-registrations" element={<MyRegistrations />} />
               </Route>
 
-              {/* Admin + SuperAdmin + Member — view-only for member */}
-              <Route element={<ProtectedRoute roles={['admin', 'superadmin', 'member']} />}>
-                <Route path="admin/events" element={<AdminEvents />} />
-                <Route path="admin/registrations" element={<AdminRegistrations />} />
+              {/* Club Member-only (isolated read-only pages) */}
+              <Route element={<ProtectedRoute roles={['member']} />}>
+                <Route path="member/events" element={<MemberEvents />} />
+                <Route path="member/registrations" element={<MemberRegistrations />} />
               </Route>
 
-              {/* Admin + SuperAdmin — edit/manage */}
+              {/* Analytics (SuperAdmin, Admin, Member) */}
+              <Route element={<ProtectedRoute roles={['superadmin', 'admin', 'member']} />}>
+                <Route path="analytics" element={<Analytics />} />
+              </Route>
+
+              {/* Admin + SuperAdmin — full CMS, users, certificates, events & settings */}
               <Route element={<ProtectedRoute roles={['admin', 'superadmin']} />}>
+                <Route path="admin/events" element={<AdminEvents />} />
+                <Route path="admin/registrations" element={<AdminRegistrations />} />
                 <Route path="events/create" element={<CreateEvent />} />
                 <Route path="events/:id/edit" element={<CreateEvent />} />
                 <Route path="admin/add-admin" element={<AddAdmin />} />
                 <Route path="admin/notifications" element={<AdminNotifications />} />
-              </Route>
-
-              {/* SuperAdmin only */}
-              <Route element={<ProtectedRoute roles={['superadmin']} />}>
+                <Route path="admin/messages" element={<ContactMessages />} />
+                <Route path="admin/users" element={<UserManagement />} />
+                <Route path="admin/certificates" element={<CertificateManagement />} />
+                <Route path="admin/settings" element={<SystemSettings />} />
                 <Route path="superadmin/users" element={<UserManagement />} />
-              </Route>
-
-              {/* SuperAdmin and Admin */}
-              <Route element={<ProtectedRoute roles={['superadmin', 'admin']} />}>
+                <Route path="superadmin/certificates" element={<CertificateManagement />} />
                 <Route path="superadmin/settings" element={<SystemSettings />} />
               </Route>
-
             </Route>
           </Route>
 

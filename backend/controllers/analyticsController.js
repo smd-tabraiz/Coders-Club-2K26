@@ -1,22 +1,71 @@
 const User = require('../models/User');
 const Event = require('../models/Event');
 const Registration = require('../models/Registration');
+const Gallery = require('../models/Gallery');
+const Team = require('../models/Team');
+const Certificate = require('../models/Certificate');
 
-exports.getOverviewStats = async (req, res, next) => {
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+exports.getPublicStats = async (req, res, next) => {
   try {
-    const totalMembers = await User.countDocuments({ role: 'member' }) || 176;
-    const activeMembers = await User.countDocuments({ role: 'member' }) || 142;
-    const totalEvents = await Event.countDocuments({}) || 24;
-
-    const revenueRes = await Event.aggregate([{ $group: { _id: null, total: { $sum: '$revenue' } } }]);
-    const totalRevenue = revenueRes.length > 0 ? revenueRes[0].total : 125000;
+    const [
+      activeMembers,
+      totalEvents,
+      upcomingEvents,
+      totalRegistrations,
+      totalGallery,
+      totalTeams,
+      totalCertificates,
+    ] = await Promise.all([
+      User.countDocuments({ role: { $in: ['member', 'student'] }, isActive: { $ne: false } }),
+      Event.countDocuments({}),
+      Event.countDocuments({ status: 'upcoming' }),
+      Registration.countDocuments({ status: { $ne: 'rejected' } }),
+      Gallery.countDocuments({}),
+      Team.countDocuments({}),
+      Certificate.countDocuments({}),
+    ]);
 
     res.json({
       success: true,
       data: {
+        activeMembers,
+        totalEvents,
+        upcomingEvents,
+        totalRegistrations,
+        totalGallery,
+        totalTeams,
+        totalCertificates,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.getOverviewStats = async (req, res, next) => {
+  try {
+    const [totalUsers, totalMembers, activeMembers, totalEvents, totalRegistrations, revenueAgg] =
+      await Promise.all([
+        User.countDocuments({}),
+        User.countDocuments({ role: { $in: ['member', 'student'] } }),
+        User.countDocuments({ role: { $in: ['member', 'student'] }, isActive: { $ne: false } }),
+        Event.countDocuments({}),
+        Registration.countDocuments({ status: { $ne: 'rejected' } }),
+        Event.aggregate([{ $group: { _id: null, total: { $sum: '$revenue' } } }]),
+      ]);
+
+    const totalRevenue = revenueAgg.length > 0 ? revenueAgg[0].total : 0;
+
+    res.json({
+      success: true,
+      data: {
+        totalUsers,
         totalMembers,
         activeMembers,
         totalEvents,
+        totalRegistrations,
         revenue: totalRevenue,
       },
     });
@@ -27,21 +76,39 @@ exports.getOverviewStats = async (req, res, next) => {
 
 exports.getMemberGrowth = async (req, res, next) => {
   try {
-    // Return mock data for Recharts member growth over 12 months
-    const growth = [
-      { month: 'Jan', members: 10 },
-      { month: 'Feb', members: 25 },
-      { month: 'Mar', members: 45 },
-      { month: 'Apr', members: 60 },
-      { month: 'May', members: 80 },
-      { month: 'Jun', members: 95 },
-      { month: 'Jul', members: 110 },
-      { month: 'Aug', members: 130 },
-      { month: 'Sep', members: 155 },
-      { month: 'Oct', members: 165 },
-      { month: 'Nov', members: 172 },
-      { month: 'Dec', members: 176 },
-    ];
+    const year = parseInt(req.query.year, 10) || new Date().getFullYear();
+    const startOfYear = new Date(Date.UTC(year, 0, 1));
+    const endOfYear = new Date(Date.UTC(year + 1, 0, 1));
+
+    const monthlyCounts = await User.aggregate([
+      {
+        $match: {
+          createdAt: { $gte: startOfYear, $lt: endOfYear },
+          role: { $in: ['member', 'student'] },
+        },
+      },
+      {
+        $group: {
+          _id: { $month: '$createdAt' },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]);
+
+    const priorCount = await User.countDocuments({
+      createdAt: { $lt: startOfYear },
+      role: { $in: ['member', 'student'] },
+    });
+
+    const countByMonth = new Map(monthlyCounts.map((item) => [item._id, item.count]));
+    let cumulative = priorCount;
+
+    const growth = MONTH_NAMES.map((month, idx) => {
+      cumulative += countByMonth.get(idx + 1) || 0;
+      return { month, members: cumulative };
+    });
+
     res.json({ success: true, data: growth });
   } catch (error) {
     next(error);
@@ -50,15 +117,37 @@ exports.getMemberGrowth = async (req, res, next) => {
 
 exports.getEventStats = async (req, res, next) => {
   try {
-    // Return mock registration rates
-    const stats = [
-      { name: 'Code Sprint', registrations: 120 },
-      { name: 'Web Dev 101', registrations: 95 },
-      { name: 'Hackathon 4.0', registrations: 145 },
-      { name: 'CP Workshop', registrations: 80 },
-      { name: 'UI/UX Design', registrations: 65 },
-      { name: 'AI/ML Session', registrations: 110 },
-    ];
+    const stats = await Registration.aggregate([
+      { $match: { status: { $ne: 'rejected' } } },
+      {
+        $group: {
+          _id: '$eventId',
+          registrations: { $sum: 1 },
+          attended: { $sum: { $cond: ['$checkedIn', 1, 0] } },
+        },
+      },
+      {
+        $lookup: {
+          from: 'events',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'event',
+        },
+      },
+      { $unwind: '$event' },
+      {
+        $project: {
+          _id: 0,
+          eventId: '$_id',
+          name: '$event.name',
+          registrations: 1,
+          attended: 1,
+        },
+      },
+      { $sort: { registrations: -1 } },
+      { $limit: 10 },
+    ]);
+
     res.json({ success: true, data: stats });
   } catch (error) {
     next(error);
@@ -67,15 +156,27 @@ exports.getEventStats = async (req, res, next) => {
 
 exports.getRevenueStats = async (req, res, next) => {
   try {
-    // Return mock revenue stats
-    const stats = [
-      { name: 'Jan', revenue: 5000 },
-      { name: 'Feb', revenue: 15000 },
-      { name: 'Mar', revenue: 8000 },
-      { name: 'Apr', revenue: 25000 },
-      { name: 'May', revenue: 12000 },
-      { name: 'Jun', revenue: 30000 },
-    ];
+    const year = parseInt(req.query.year, 10) || new Date().getFullYear();
+    const startOfYear = new Date(Date.UTC(year, 0, 1));
+    const endOfYear = new Date(Date.UTC(year + 1, 0, 1));
+
+    const monthlyRevenue = await Event.aggregate([
+      { $match: { date: { $gte: startOfYear, $lt: endOfYear } } },
+      {
+        $group: {
+          _id: { $month: '$date' },
+          revenue: { $sum: '$revenue' },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]);
+
+    const revByMonth = new Map(monthlyRevenue.map((item) => [item._id, item.revenue]));
+    const stats = MONTH_NAMES.map((name, idx) => ({
+      name,
+      revenue: revByMonth.get(idx + 1) || 0,
+    }));
+
     res.json({ success: true, data: stats });
   } catch (error) {
     next(error);

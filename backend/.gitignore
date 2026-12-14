@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Environment variables & API secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Key & secret files
+*.pem
+*.key
+*.secret
+.resend*
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

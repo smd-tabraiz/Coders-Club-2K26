@@ -1,8 +1,7 @@
-import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HiXMark } from 'react-icons/hi2';
 
-const Modal = ({ isOpen, onClose, title, children }) => {
+const Modal = ({ isOpen, onClose, title, children, maxWidth = 'max-w-lg' }) => {
   return (
     <AnimatePresence>
       {isOpen && (
@@ -22,7 +21,7 @@ const Modal = ({ isOpen, onClose, title, children }) => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: 'spring', duration: 0.4 }}
-            className="relative w-full max-w-lg overflow-hidden glass rounded-2xl shadow-2xl z-10"
+            className={`relative w-full ${maxWidth} overflow-hidden glass rounded-2xl shadow-2xl z-10`}
           >
             {/* Header */}
             <div className="flex items-center justify-between p-6 border-b border-slate-200/20">

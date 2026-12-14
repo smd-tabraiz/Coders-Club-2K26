@@ -12,11 +12,18 @@ const GallerySchema = new mongoose.Schema(
     caption: {
       type: String,
       required: [true, 'Please add a caption'],
+      trim: true,
+    },
+    domain: {
+      type: String,
+      trim: true,
+      default: 'General',
     },
     category: {
       type: String,
       required: [true, 'Please add a category'],
       enum: ['workshops', 'hackathons', 'competitions', 'club_activities'],
+      default: 'club_activities',
     },
     type: {
       type: String,

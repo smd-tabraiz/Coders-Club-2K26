@@ -9,5 +9,6 @@ router.post('/login', validateLogin, login);
 router.get('/me', protect, getMe);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
+router.post('/reset-password/:token', resetPassword);
 
 module.exports = router;

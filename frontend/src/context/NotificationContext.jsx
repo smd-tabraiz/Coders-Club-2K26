@@ -1,83 +1,153 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import api from '../api/axios';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import {
+  getNotifications,
+  markAsRead as markNotificationRead,
+  markAllAsRead as markAllNotificationsRead,
+} from '../api/services';
 import { useAuth } from './AuthContext';
+import { useSocket } from './SocketContext';
 
 const NotificationContext = createContext();
 
 export const NotificationProvider = ({ children }) => {
   const { user } = useAuth();
+  const { socket } = useSocket();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [liveAlert, setLiveAlert] = useState(null);
+  const dismissTimerRef = useRef(null);
 
-  useEffect(() => {
+  const dismissLiveAlert = useCallback(() => {
+    if (dismissTimerRef.current) {
+      clearTimeout(dismissTimerRef.current);
+      dismissTimerRef.current = null;
+    }
+    setLiveAlert(null);
+  }, []);
+
+  const showLiveAlert = useCallback((item) => {
+    if (dismissTimerRef.current) {
+      clearTimeout(dismissTimerRef.current);
+    }
+    setLiveAlert(item);
+    dismissTimerRef.current = setTimeout(() => {
+      setLiveAlert(null);
+      dismissTimerRef.current = null;
+    }, 9000);
+  }, []);
+
+  const fetchNotifications = useCallback(async () => {
     if (!user) return;
-    fetchNotifications();
+    try {
+      const res = await getNotifications();
+      const list = res.data.data || [];
+      setNotifications(list);
+      setUnreadCount(res.data.unreadCount ?? list.filter((n) => !n.read).length);
+    } catch {
+      setNotifications([]);
+      setUnreadCount(0);
+    }
   }, [user]);
 
-  const fetchNotifications = async () => {
-    try {
-      const res = await api.get('/notifications');
-      setNotifications(res.data.data);
-      setUnreadCount(res.data.unreadCount);
-    } catch (err) {
-      // Mock data
-      const mockNotifications = [
-        {
-          _id: '1',
-          message: 'Welcome to Coders Club GPREC! Complete your profile to earn your first badge.',
-          type: 'general',
-          read: false,
-          createdAt: new Date(Date.now() - 3600000 * 2)
-        },
-        {
-          _id: '2',
-          message: 'New Event Alert: Code Sprint 2025 registration is now open.',
-          type: 'event',
-          read: false,
-          createdAt: new Date(Date.now() - 3600000 * 24)
-        },
-        {
-          _id: '3',
-          message: 'Your registration for Web Dev Bootcamp was successful.',
-          type: 'registration',
-          read: true,
-          createdAt: new Date(Date.now() - 3600000 * 48)
-        }
-      ];
-      setNotifications(mockNotifications);
-      setUnreadCount(mockNotifications.filter(n => !n.read).length);
-    }
-  };
+  useEffect(() => {
+    if (!user) return undefined;
+    let active = true;
+
+    const loadInitial = async () => {
+      try {
+        const res = await getNotifications();
+        if (!active) return;
+        const list = res.data.data || [];
+        setNotifications(list);
+        setUnreadCount(res.data.unreadCount ?? list.filter((n) => !n.read).length);
+      } catch {
+        if (!active) return;
+        setNotifications([]);
+        setUnreadCount(0);
+      }
+    };
+
+    const handleWindowFocus = () => {
+      if (active) loadInitial();
+    };
+
+    loadInitial();
+    window.addEventListener('focus', handleWindowFocus);
+
+    return () => {
+      active = false;
+      window.removeEventListener('focus', handleWindowFocus);
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!user || !socket) return undefined;
+
+    const handleNewNotification = (payload) => {
+      if (!payload) return;
+      setNotifications((prev) => {
+        const alreadyExists = prev.some((n) => n._id === payload._id);
+        if (alreadyExists) return prev;
+        const next = [payload, ...prev];
+        setUnreadCount(next.filter((n) => !n.read).length);
+        return next;
+      });
+      showLiveAlert(payload);
+    };
+
+    const handleNotificationsUpdated = () => {
+      fetchNotifications();
+    };
+
+    socket.on('notification:new', handleNewNotification);
+    socket.on('notifications:updated', handleNotificationsUpdated);
+    socket.on('connect', handleNotificationsUpdated);
+
+    return () => {
+      socket.off('notification:new', handleNewNotification);
+      socket.off('notifications:updated', handleNotificationsUpdated);
+      socket.off('connect', handleNotificationsUpdated);
+    };
+  }, [user, socket, showLiveAlert, fetchNotifications]);
 
   const markAsRead = async (id) => {
     try {
-      await api.put(`/notifications/${id}/read`);
-      fetchNotifications();
-    } catch (err) {
-      // Mock update
-      setNotifications(prev =>
-        prev.map(n => (n._id === id ? { ...n, read: true } : n))
-      );
-      setUnreadCount(prev => Math.max(0, prev - 1));
+      await markNotificationRead(id);
+      await fetchNotifications();
+    } catch {
+      // ignore failed mark-as-read
     }
   };
 
   const markAllAsRead = async () => {
     try {
-      await api.put('/notifications/mark-all-read');
-      fetchNotifications();
-    } catch (err) {
-      // Mock update
-      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-      setUnreadCount(0);
+      await markAllNotificationsRead();
+      await fetchNotifications();
+    } catch {
+      // ignore failed mark-all-read
     }
   };
 
+  const activeNotifications = user ? notifications : [];
+  const activeUnreadCount = user ? unreadCount : 0;
+  const activeLiveAlert = user ? liveAlert : null;
+
   return (
-    <NotificationContext.Provider value={{ notifications, unreadCount, markAsRead, markAllAsRead, fetchNotifications }}>
+    <NotificationContext.Provider
+      value={{
+        notifications: activeNotifications,
+        unreadCount: activeUnreadCount,
+        liveAlert: activeLiveAlert,
+        dismissLiveAlert,
+        markAsRead,
+        markAllAsRead,
+        fetchNotifications,
+      }}
+    >
       {children}
     </NotificationContext.Provider>
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useNotifications = () => useContext(NotificationContext);
