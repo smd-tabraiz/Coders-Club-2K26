@@ -83,6 +83,12 @@ const RegistrationDetailsModal = ({ registration, onClose }) => {
           <div>
             <p className="font-bold text-slate-800 dark:text-white">{registration.eventId?.name || 'Event'}</p>
             <p className="text-slate-500 font-mono mt-0.5">Ticket: {registration.ticketId || '—'}</p>
+            {registration.allocatedVenue && (
+              <p className="text-primary font-semibold mt-0.5">
+                Assigned Venue: {registration.allocatedVenue}
+                {registration.venueSeatLabel ? ` (${registration.venueSeatLabel})` : ''}
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="primary">{allParticipants.length} {allParticipants.length > 1 ? 'Members' : 'Student'}</Badge>

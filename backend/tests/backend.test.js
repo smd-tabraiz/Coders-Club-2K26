@@ -2257,3 +2257,154 @@ describe('Contact Query Admin Response Delivery to Student', () => {
     assert.equal(studentRes.data.data[0].adminNotes, 'Updated your certificate spelling and re-uploaded.');
   });
 });
+
+describe('Custom Venue Allocation, Printable Venue Sheets, Draft Messaging & Quick Attendance', () => {
+  it('allocates custom venues by capacity, builds multi-sheet Excel workbook, sends drafted venue messages, and marks bulk/roll-no attendance', async () => {
+    const ExcelJS = require('exceljs');
+    const sendEmail = require('../utils/sendEmail');
+
+    const adminUser = makeUser({ _id: '65f222222222222222222222', role: 'admin' });
+    const eventDoc = {
+      _id: '65feventvenue00000000001',
+      name: 'Codex Finals',
+      date: '2026-12-20T00:00:00.000Z',
+      time: '10:00 AM',
+      venue: 'Main Block',
+    };
+
+    const makeReg = (id, name, rollNo, email, userId, members = []) => {
+      const doc = {
+        _id: id,
+        eventId: eventDoc._id,
+        userId,
+        ticketId: `CC-${rollNo}`,
+        name,
+        rollNo,
+        branch: 'CSE',
+        year: 3,
+        email,
+        teamName: members.length ? `${name} Team` : '',
+        teamMembers: members,
+        status: 'registered',
+        checkedIn: false,
+        allocatedVenue: '',
+        venueSeatLabel: '',
+        save: async () => doc,
+      };
+      return doc;
+    };
+
+    const regs = [
+      makeReg('65freg000000000000000001', 'Asha', '23911A0501', 'asha@gprec.ac.in', '65f111111111111111111101'),
+      makeReg('65freg000000000000000002', 'Bala', '23911A0502', 'bala@gprec.ac.in', '65f111111111111111111102'),
+      makeReg('65freg000000000000000003', 'Charan', '23911A0503', 'charan@gprec.ac.in', '65f111111111111111111103', [
+        { name: 'Divya', rollNo: '23911A0504', branch: 'CSE', year: 3, email: 'divya@gprec.ac.in' },
+      ]),
+    ];
+
+    stub(User, 'findById', async () => adminUser);
+    stub(Event, 'findById', async () => eventDoc);
+    stub(Registration, 'find', () => ({
+      populate: () => {
+        const result = Promise.resolve(regs);
+        result.lean = async () => regs;
+        return result;
+      },
+    }));
+
+    const sentEmails = [];
+    const createdNotifs = [];
+    stub(Notification, 'create', async (doc) => {
+      const created = { _id: `65fnotif${createdNotifs.length + 1}`, createdAt: new Date().toISOString(), ...doc };
+      createdNotifs.push(created);
+      return created;
+    });
+
+    const token = generateToken(adminUser._id);
+
+    try {
+      sendEmail.setTestTransporter({
+        verify: async () => true,
+        sendMail: async (mail) => {
+          sentEmails.push(mail);
+          return { messageId: `<m-${sentEmails.length}>` };
+        },
+      });
+
+      // 1. Allocate into Lab A (2 seats -> Asha, Bala) and Lab B (2 seats -> Charan + Divya)
+      const allocRes = await request(`/api/registrations/event/${eventDoc._id}/allocate-venues`, {
+        method: 'POST',
+        token,
+        body: {
+          capacityUnit: 'seats',
+          sortBy: 'rollNo',
+          venues: [
+            { name: 'Lab A', capacity: 2, seatPrefix: 'LA' },
+            { name: 'Lab B', capacity: 2, seatPrefix: 'LB' },
+          ],
+        },
+      });
+      assert.equal(allocRes.status, 200);
+      assert.equal(allocRes.data.data.allocatedCount, 3);
+      assert.equal(allocRes.data.data.allocatedStudents, 4);
+      assert.equal(regs[0].allocatedVenue, 'Lab A');
+      assert.equal(regs[1].allocatedVenue, 'Lab A');
+      assert.equal(regs[2].allocatedVenue, 'Lab B');
+
+      // 2. Download multi-sheet Excel workbook (Summary, All Venues, Lab A, Lab B)
+      const sheetsRes = await fetch(`${baseUrl}/api/registrations/event/${eventDoc._id}/venue-sheets`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      assert.equal(sheetsRes.status, 200);
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(Buffer.from(await sheetsRes.arrayBuffer()));
+      const sheetNames = wb.worksheets.map((ws) => ws.name);
+      assert.deepEqual(sheetNames, ['Summary', 'All Venues', 'Lab A', 'Lab B']);
+
+      // 3. Send drafted personalized message to allocated participants (leader + team member emails)
+      const sendRes = await request(`/api/registrations/event/${eventDoc._id}/send-venue-details`, {
+        method: 'POST',
+        token,
+        body: {
+          subject: 'Venue for {{event}}: {{venue}}',
+          messageTemplate: 'Hi {{name}}, report to {{venue}} ({{seat}}) with ticket {{ticketId}}.',
+        },
+      });
+      assert.equal(sendRes.status, 200);
+      assert.equal(sendRes.data.data.sentNotifications, 3);
+      assert.equal(sendRes.data.data.sentEmails, 4);
+      assert.match(sentEmails[0].text, /Hi Asha, report to Lab A \(LA #1\)/);
+      assert.match(sentEmails[3].text, /Hi Divya, report to Lab B \(LB #1-2\)/);
+
+      // 4. Quick Roll No check-in and bulk attendance
+      stub(Registration, 'findOne', () => ({
+        populate: async () => regs[0],
+      }));
+      const checkinRes = await request('/api/registrations/checkin', {
+        method: 'POST',
+        token,
+        body: { ticketId: '23911A0501', eventId: eventDoc._id },
+      });
+      assert.equal(checkinRes.status, 200);
+      assert.equal(regs[0].status, 'attended');
+      assert.equal(regs[0].checkedIn, true);
+
+      let bulkUpdatePayload = null;
+      stub(Registration, 'updateMany', async (_filter, update) => {
+        bulkUpdatePayload = update.$set;
+        return { modifiedCount: 2 };
+      });
+      const bulkRes = await request('/api/registrations/bulk-attendance', {
+        method: 'PATCH',
+        token,
+        body: { registrationIds: [regs[1]._id, regs[2]._id], status: 'attended' },
+      });
+      assert.equal(bulkRes.status, 200);
+      assert.equal(bulkRes.data.modifiedCount, 2);
+      assert.equal(bulkUpdatePayload.status, 'attended');
+      assert.equal(bulkUpdatePayload.checkedIn, true);
+    } finally {
+      sendEmail.setTestTransporter(null);
+    }
+  });
+});

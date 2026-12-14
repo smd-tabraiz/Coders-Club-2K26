@@ -19,8 +19,47 @@ export const registerForEvent = (eventId, payload = {}) =>
 export const updateRegistrationStatus = (id, status) =>
   api.patch(`/registrations/${id}/status`, { status });
 
-export const checkInParticipant = (ticketId) =>
-  api.post('/registrations/checkin', { ticketId });
+export const bulkUpdateAttendance = (payload) =>
+  api.patch('/registrations/bulk-attendance', payload);
+
+export const allocateEventVenues = (eventId, payload) =>
+  api.post(`/registrations/event/${eventId}/allocate-venues`, payload);
+
+export const updateRegistrationVenue = (id, payload) =>
+  api.patch(`/registrations/${id}/venue`, payload);
+
+export const downloadVenueAllocationSheets = async (eventId, venue) => {
+  const res = await api.get(`/registrations/event/${eventId}/venue-sheets`, {
+    params: venue && venue !== 'all' ? { venue } : {},
+    responseType: 'blob',
+  });
+  const disposition = res.headers?.['content-disposition'] || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match?.[1] || 'venue-allocation-sheets.xlsx';
+  const blobUrl = URL.createObjectURL(
+    new Blob([res.data], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+  );
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(blobUrl);
+};
+
+export const sendVenueDetailsToParticipants = (eventId, payload) =>
+  api.post(`/registrations/event/${eventId}/send-venue-details`, payload);
+
+export const checkInParticipant = (payloadOrTicketId) =>
+  api.post(
+    '/registrations/checkin',
+    typeof payloadOrTicketId === 'string'
+      ? { ticketId: payloadOrTicketId }
+      : payloadOrTicketId
+  );
 
 export const submitFeedback = (id, feedback) =>
   api.post(`/registrations/${id}/feedback`, feedback);

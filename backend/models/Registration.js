@@ -63,6 +63,28 @@ const RegistrationSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    allocatedVenue: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    venueSeatLabel: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    venueAllocatedAt: {
+      type: Date,
+      default: null,
+    },
+    venueMessageSentAt: {
+      type: Date,
+      default: null,
+    },
+    attendanceMarkedAt: {
+      type: Date,
+      default: null,
+    },
     feedback: {
       rating: {
         type: Number,

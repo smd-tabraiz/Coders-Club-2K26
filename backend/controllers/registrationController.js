@@ -1,8 +1,18 @@
+const mongoose = require('mongoose');
 const Registration = require('../models/Registration');
 const Event = require('../models/Event');
+const Notification = require('../models/Notification');
 const generateTicketId = require('../utils/generateTicket');
+const sendEmail = require('../utils/sendEmail');
 const { validateRegistrationAgainstEvent } = require('../utils/eventConstraints');
 const { emitToRoles, emitToUser, emitPublic } = require('../utils/socketHub');
+const { emitToUsers } = require('../utils/notificationHub');
+const {
+  allocateRegistrationsToVenues,
+  buildVenueAllocationWorkbook,
+  renderVenueDraftMessage,
+  sortRegistrationsForAllocation,
+} = require('../utils/venueAllocation');
 
 const escapeCsvCell = (value) => {
   if (value === null || value === undefined) return '""';
@@ -182,14 +192,19 @@ exports.getMyRegistrations = async (req, res, next) => {
 // ─── Get All Registrations ────────────────────────────────────────────────────
 exports.getAllRegistrations = async (req, res, next) => {
   try {
-    const { event, status, page = 1, limit = 20 } = req.query;
+    const { event, status, allocatedVenue, page = 1, limit = 20 } = req.query;
 
     const filter = {};
     if (event) filter.eventId = event;
     if (status) filter.status = status;
+    if (allocatedVenue === '__unassigned__') {
+      filter.$or = [{ allocatedVenue: '' }, { allocatedVenue: { $exists: false } }, { allocatedVenue: null }];
+    } else if (allocatedVenue) {
+      filter.allocatedVenue = allocatedVenue;
+    }
 
     const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-    const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
+    const parsedLimit = Math.min(1000, Math.max(1, parseInt(limit, 10) || 20));
 
     const total = await Registration.countDocuments(filter);
     const registrations = await Registration.find(filter)
@@ -271,6 +286,8 @@ exports.exportRegistrations = async (req, res, next) => {
       'Ticket ID',
       'Event Name',
       'Category',
+      'Allocated Venue',
+      'Seat / Slot',
       'Status',
       'Checked In',
       'Registered At',
@@ -325,6 +342,8 @@ exports.exportRegistrations = async (req, res, next) => {
         reg.ticketId || '',
         eventName,
         category,
+        reg.allocatedVenue || 'Unassigned',
+        reg.venueSeatLabel || '',
         displayStatus,
         reg.checkedIn ? 'Yes' : 'No',
         formattedDate,
@@ -366,9 +385,15 @@ exports.updateRegistrationStatus = async (req, res, next) => {
       return res.status(400).json({ success: false, message: `Invalid status. Must be one of: ${VALID_STATUSES.join(', ')}` });
     }
 
+    const updateFields = {
+      status,
+      checkedIn: status === 'attended',
+      attendanceMarkedAt: status === 'registered' ? null : new Date(),
+    };
+
     const registration = await Registration.findByIdAndUpdate(
       req.params.id,
-      { status },
+      updateFields,
       { new: true, runValidators: true }
     );
 
@@ -380,12 +405,368 @@ exports.updateRegistrationStatus = async (req, res, next) => {
       action: 'updated',
       registrationId: String(registration._id),
     });
-    emitToUser(registration.userId, 'registrations:updated', {
-      action: 'updated',
-      registrationId: String(registration._id),
-    });
+    if (registration.userId) {
+      emitToUser(registration.userId, 'registrations:updated', {
+        action: 'updated',
+        registrationId: String(registration._id),
+      });
+    }
 
     res.json({ success: true, data: registration, message: `Registration ${status} successfully` });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ─── Bulk Update Attendance ───────────────────────────────────────────────────
+exports.bulkUpdateAttendance = async (req, res, next) => {
+  try {
+    const { registrationIds, eventId, allocatedVenue, status } = req.body;
+    const VALID_STATUSES = ['registered', 'attended', 'absent'];
+    if (!VALID_STATUSES.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid attendance status. Must be one of: ${VALID_STATUSES.join(', ')}`,
+      });
+    }
+
+    const filter = { status: { $ne: 'rejected' } };
+    if (Array.isArray(registrationIds) && registrationIds.length > 0) {
+      filter._id = { $in: registrationIds };
+    } else if (eventId) {
+      filter.eventId = eventId;
+      if (allocatedVenue && allocatedVenue !== 'all') {
+        filter.allocatedVenue = allocatedVenue;
+      }
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: 'Select at least one registration or an event/venue to mark attendance',
+      });
+    }
+
+    const updatePayload = {
+      status,
+      checkedIn: status === 'attended',
+      attendanceMarkedAt: status === 'registered' ? null : new Date(),
+    };
+
+    const result = await Registration.updateMany(filter, { $set: updatePayload });
+    const modifiedCount = result?.modifiedCount ?? result?.nModified ?? 0;
+
+    emitToRoles(['admin', 'superadmin', 'member'], 'registrations:updated', {
+      action: 'bulk-attendance',
+      status,
+    });
+    emitPublic('registrations:updated', { action: 'bulk-attendance', status });
+
+    res.json({
+      success: true,
+      modifiedCount,
+      message: `Marked ${modifiedCount} registration(s) as ${status}`,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ─── Allocate Custom Venues By Count ──────────────────────────────────────────
+exports.allocateEventVenues = async (req, res, next) => {
+  try {
+    const { eventId } = req.params;
+    const { venues, capacityUnit = 'seats', sortBy = 'rollNo' } = req.body;
+
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ success: false, message: 'Event not found' });
+    }
+
+    const registrations = await Registration.find({
+      eventId: event._id,
+      status: { $ne: 'rejected' },
+    }).populate('userId', 'name email rollNo department year');
+
+    const allocation = allocateRegistrationsToVenues({
+      registrations,
+      venues,
+      capacityUnit,
+      sortBy,
+    });
+
+    const now = new Date();
+    await Promise.all(
+      allocation.assignments.map(async (item) => {
+        item.registration.allocatedVenue = item.allocatedVenue;
+        item.registration.venueSeatLabel = item.venueSeatLabel;
+        item.registration.venueAllocatedAt = item.allocatedVenue ? now : null;
+        if (typeof item.registration.save === 'function') {
+          await item.registration.save();
+        }
+      })
+    );
+
+    emitToRoles(['admin', 'superadmin', 'member'], 'registrations:updated', {
+      action: 'venues-allocated',
+      eventId: String(event._id),
+    });
+    emitPublic('registrations:updated', {
+      action: 'venues-allocated',
+      eventId: String(event._id),
+    });
+
+    res.json({
+      success: true,
+      message: `Allocated ${allocation.allocatedCount} entries (${allocation.allocatedStudents} students) across custom venues`,
+      data: {
+        summary: allocation.summary,
+        allocatedCount: allocation.allocatedCount,
+        allocatedStudents: allocation.allocatedStudents,
+        unassignedCount: allocation.unassignedCount,
+        totalStudents: allocation.totalStudents,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ─── Manually Reassign Venue for One Registration ─────────────────────────────
+exports.updateRegistrationVenue = async (req, res, next) => {
+  try {
+    const allocatedVenue = String(req.body.allocatedVenue || '').trim();
+    const venueSeatLabel = String(req.body.venueSeatLabel || '').trim();
+
+    const registration = await Registration.findByIdAndUpdate(
+      req.params.id,
+      {
+        allocatedVenue,
+        venueSeatLabel,
+        venueAllocatedAt: allocatedVenue ? new Date() : null,
+      },
+      { new: true }
+    );
+
+    if (!registration) {
+      return res.status(404).json({ success: false, message: 'Registration not found' });
+    }
+
+    emitToRoles(['admin', 'superadmin', 'member'], 'registrations:updated', {
+      action: 'venue-updated',
+      registrationId: String(registration._id),
+    });
+    if (registration.userId) {
+      emitToUser(registration.userId, 'registrations:updated', {
+        action: 'venue-updated',
+        registrationId: String(registration._id),
+      });
+    }
+
+    res.json({ success: true, data: registration });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ─── Download Multi-Sheet Venue Allocation Excel (.xlsx) ──────────────────────
+exports.downloadVenueSheets = async (req, res, next) => {
+  try {
+    const { eventId } = req.params;
+    const { venue } = req.query;
+
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ success: false, message: 'Event not found' });
+    }
+
+    const filter = { eventId: event._id, status: { $ne: 'rejected' } };
+    if (venue && venue !== 'all') {
+      filter.allocatedVenue = venue === '__unassigned__' ? '' : venue;
+    }
+
+    const registrations = await Registration.find(filter)
+      .populate('userId', 'name email rollNo department year')
+      .lean();
+
+    const ordered = sortRegistrationsForAllocation(registrations, 'rollNo');
+    const buffer = await buildVenueAllocationWorkbook({ event, registrations: ordered });
+    const slug = (event.name || 'event').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${slug}-venue-sheets.xlsx"`
+    );
+    res.status(200).send(buffer);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ─── Send Venue Details & Drafted Message to Participants ────────────────────
+exports.sendVenueDetails = async (req, res, next) => {
+  try {
+    const { eventId } = req.params;
+    const { subject, messageTemplate, venueFilter = 'all' } = req.body;
+
+    if (!messageTemplate || !String(messageTemplate).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a drafted message to send to participants',
+      });
+    }
+
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ success: false, message: 'Event not found' });
+    }
+
+    const filter = {
+      eventId: event._id,
+      status: { $ne: 'rejected' },
+      allocatedVenue: { $nin: ['', null] },
+    };
+    if (venueFilter && venueFilter !== 'all') {
+      filter.allocatedVenue = venueFilter;
+    }
+
+    const registrations = await Registration.find(filter).populate(
+      'userId',
+      'name email rollNo'
+    );
+
+    if (!registrations || registrations.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No venue-allocated participants found. Please allocate venues first.',
+      });
+    }
+
+    let sentNotifications = 0;
+    let sentEmails = 0;
+    let simulatedEmails = 0;
+    let failedEmails = 0;
+    let lastProvider = 'console';
+    const now = new Date();
+
+    for (const reg of registrations) {
+      const leaderEmail = String(reg.email || reg.userId?.email || '').trim();
+      const leaderName = reg.name || reg.userId?.name || 'Participant';
+
+      const personalizedLeaderMsg = renderVenueDraftMessage({
+        template: messageTemplate,
+        registration: reg,
+        event,
+        recipientName: leaderName,
+      });
+
+      const emailSubject =
+        String(subject || '').trim() ||
+        `Venue Allocation: ${reg.allocatedVenue} — ${event.name}`;
+
+      // 1. In-app Notification + real-time push
+      const targetUserId = reg.userId?._id ? String(reg.userId._id) : reg.userId ? String(reg.userId) : null;
+      if (targetUserId) {
+        try {
+          if (
+            mongoose.connection.readyState === 1 ||
+            Notification.create !== mongoose.Model.create
+          ) {
+            const notif = await Notification.create({
+              userId: targetUserId,
+              title: `Venue Assigned: ${reg.allocatedVenue} (${event.name})`,
+              message: personalizedLeaderMsg,
+              type: 'event',
+              link: '/dashboard/my-registrations',
+            });
+            emitToUsers([targetUserId], 'notification', {
+              _id: notif?._id ? String(notif._id) : `venue-${reg._id}`,
+              userId: targetUserId,
+              title: notif?.title || `Venue Assigned: ${reg.allocatedVenue}`,
+              message: personalizedLeaderMsg,
+              type: 'event',
+              link: '/dashboard/my-registrations',
+              read: false,
+              createdAt: notif?.createdAt || now.toISOString(),
+            });
+            sentNotifications += 1;
+          }
+        } catch {
+          // non-blocking notification error
+        }
+      }
+
+      // 2. Email leader + any unique team member emails via Nodemailer
+      const recipientList = [];
+      if (leaderEmail) {
+        recipientList.push({ email: leaderEmail, name: leaderName });
+      }
+      const seenEmails = new Set(recipientList.map((r) => r.email.toLowerCase()));
+      for (const member of reg.teamMembers || []) {
+        if (member && typeof member === 'object' && member.email) {
+          const mEmail = String(member.email).trim();
+          if (mEmail && !seenEmails.has(mEmail.toLowerCase())) {
+            seenEmails.add(mEmail.toLowerCase());
+            recipientList.push({ email: mEmail, name: member.name || 'Team Member' });
+          }
+        }
+      }
+
+      for (const recipient of recipientList) {
+        try {
+          const bodyText = renderVenueDraftMessage({
+            template: messageTemplate,
+            registration: reg,
+            event,
+            recipientName: recipient.name,
+          });
+          const delivery = await sendEmail({
+            to: recipient.email,
+            subject: renderVenueDraftMessage({
+              template: emailSubject,
+              registration: reg,
+              event,
+              recipientName: recipient.name,
+            }),
+            text: bodyText,
+            html: bodyText.replace(/\n/g, '<br/>'),
+          });
+          lastProvider = delivery.provider || lastProvider;
+          if (delivery.delivered) {
+            sentEmails += 1;
+          } else {
+            simulatedEmails += 1;
+          }
+        } catch {
+          failedEmails += 1;
+        }
+      }
+
+      reg.venueMessageSentAt = now;
+      if (typeof reg.save === 'function') {
+        await reg.save();
+      }
+    }
+
+    emitToRoles(['admin', 'superadmin', 'member'], 'registrations:updated', {
+      action: 'venue-details-sent',
+      eventId: String(event._id),
+    });
+
+    res.json({
+      success: true,
+      message: `Sent venue details to ${registrations.length} registration(s) (${sentNotifications} notifications, ${sentEmails} live emails, ${simulatedEmails} console/dev emails).`,
+      data: {
+        targetedRegistrations: registrations.length,
+        sentNotifications,
+        sentEmails,
+        simulatedEmails,
+        failedEmails,
+        provider: lastProvider,
+      },
+    });
   } catch (error) {
     next(error);
   }
@@ -429,41 +810,64 @@ exports.cancelRegistration = async (req, res, next) => {
   }
 };
 
-// ─── Check In Participant ─────────────────────────────────────────────────────
+// ─── Check In Participant (Ticket ID or Roll No) ───────────────────────────────
 exports.checkIn = async (req, res, next) => {
   try {
-    const { ticketId } = req.body;
-    if (!ticketId || !String(ticketId).trim()) {
-      return res.status(400).json({ success: false, message: 'Ticket ID is required' });
+    const rawTicket = String(req.body.ticketId || '').trim();
+    const rawRoll = String(req.body.rollNo || '').trim();
+    const eventId = req.body.eventId;
+
+    if (!rawTicket && !rawRoll) {
+      return res.status(400).json({ success: false, message: 'Ticket ID or Roll No is required' });
     }
 
-    const registration = await Registration.findOne({ ticketId: String(ticketId).trim() }).populate('eventId');
+    let query;
+    if (rawTicket && !rawRoll) {
+      // Allow single input box where user may enter either Ticket ID or Roll No
+      const escaped = rawTicket.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const ciRegex = new RegExp(`^${escaped}$`, 'i');
+      query = {
+        ...(eventId ? { eventId } : {}),
+        $or: [{ ticketId: ciRegex }, { rollNo: ciRegex }],
+      };
+    } else if (rawRoll) {
+      const escaped = rawRoll.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query = {
+        ...(eventId ? { eventId } : {}),
+        rollNo: new RegExp(`^${escaped}$`, 'i'),
+      };
+    }
+
+    const registration = await Registration.findOne(query).populate('eventId');
     if (!registration) {
-      return res.status(404).json({ success: false, message: 'Invalid ticket ID' });
+      return res.status(404).json({ success: false, message: 'No matching registration found for that Ticket ID or Roll No' });
     }
 
     if (registration.status === 'rejected') {
       return res.status(400).json({ success: false, message: 'Cannot check in a rejected registration' });
     }
 
-    if (registration.checkedIn) {
-      return res.status(400).json({ success: false, message: 'Participant already checked in' });
+    if (registration.checkedIn && registration.status === 'attended') {
+      return res.status(400).json({ success: false, message: `${registration.name} is already marked Present` });
     }
 
     registration.checkedIn = true;
     registration.status = 'attended';
+    registration.attendanceMarkedAt = new Date();
     await registration.save();
 
     emitToRoles(['admin', 'superadmin', 'member'], 'registrations:updated', {
       action: 'checked-in',
       registrationId: String(registration._id),
     });
-    emitToUser(registration.userId, 'registrations:updated', {
-      action: 'checked-in',
-      registrationId: String(registration._id),
-    });
+    if (registration.userId) {
+      emitToUser(registration.userId, 'registrations:updated', {
+        action: 'checked-in',
+        registrationId: String(registration._id),
+      });
+    }
 
-    res.json({ success: true, message: 'Check-in successful', data: registration });
+    res.json({ success: true, message: `${registration.name} marked Present`, data: registration });
   } catch (error) {
     next(error);
   }

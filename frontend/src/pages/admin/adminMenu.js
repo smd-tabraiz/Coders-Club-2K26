@@ -1,7 +1,7 @@
 import {
   HiHome, HiCalendarDays, HiUserGroup, HiPhoto, HiUser,
   HiChartBar, HiBell, HiClipboardDocumentList, HiPlusCircle,
-  HiUserPlus, HiUsers, HiAcademicCap, HiCog6Tooth, HiEnvelope,
+  HiUserPlus, HiUsers, HiAcademicCap, HiCog6Tooth, HiEnvelope, HiBuildingOffice2,
 } from 'react-icons/hi2';
 
 export const ADMIN_ROLE_CONFIG = {
@@ -22,8 +22,9 @@ export const ADMIN_MENU = [
   { label: 'CONTENT' },
   { name: 'Manage Events',           path: '/dashboard/admin/events',         icon: HiCalendarDays },
   { name: 'Create Event',            path: '/dashboard/events/create',        icon: HiPlusCircle },
-  { name: 'Registrations',           path: '/dashboard/admin/registrations',  icon: HiClipboardDocumentList },
-  { name: 'Teams',                   path: '/dashboard/teams',                icon: HiUserGroup },
+  { name: 'Registrations',           path: '/dashboard/admin/registrations',      icon: HiClipboardDocumentList },
+  { name: 'Venue Allocation',        path: '/dashboard/admin/venue-allocation',   icon: HiBuildingOffice2 },
+  { name: 'Teams',                   path: '/dashboard/teams',                    icon: HiUserGroup },
   { name: 'Gallery',                 path: '/dashboard/gallery',              icon: HiPhoto },
   { label: 'REPORTS' },
   { name: 'Analytics',               path: '/dashboard/analytics',            icon: HiChartBar },

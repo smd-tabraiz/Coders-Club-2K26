@@ -133,8 +133,17 @@ const MyRegistrations = () => {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-4 h-4 flex-shrink-0 text-center text-slate-400">📍</span>
-                  <span><strong className="text-slate-600 dark:text-slate-300">Venue:</strong> {reg.eventId?.venue || reg.venue}</span>
+                  <span><strong className="text-slate-600 dark:text-slate-300">Event Venue:</strong> {reg.eventId?.venue || reg.venue}</span>
                 </div>
+                {reg.allocatedVenue && (
+                  <div className="flex items-center gap-2 text-primary font-semibold">
+                    <span className="w-4 h-4 flex-shrink-0 text-center">🏫</span>
+                    <span>
+                      <strong>Assigned Room / Venue:</strong> {reg.allocatedVenue}
+                      {reg.venueSeatLabel ? ` (${reg.venueSeatLabel})` : ''}
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-center gap-2">
                   <span className="w-4 h-4 flex-shrink-0 text-center text-slate-400">📝</span>
                   <span><strong className="text-slate-600 dark:text-slate-300">Registered On:</strong> {new Date(reg.createdAt).toLocaleDateString()}</span>
