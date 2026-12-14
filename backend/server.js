@@ -51,7 +51,9 @@ app.use(
       ) {
         callback(null, true);
       } else {
-        callback(new Error('Not allowed by CORS'));
+        const corsErr = new Error(`Not allowed by CORS: ${origin}`);
+        corsErr.statusCode = 403;
+        callback(corsErr);
       }
     },
     credentials: true,

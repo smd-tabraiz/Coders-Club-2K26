@@ -1,7 +1,14 @@
 import axios from 'axios';
 
+const normalizeApiBaseUrl = (rawUrl) => {
+  const fallback = 'http://localhost:5000/api';
+  const trimmed = String(rawUrl || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return fallback;
+  return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+};
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: normalizeApiBaseUrl(import.meta.env.VITE_API_URL),
   withCredentials: true,
 });
 

@@ -71,8 +71,17 @@ export const AuthProvider = ({ children }) => {
       _saveSession(newToken, data);
       return { success: true };
     } catch (err) {
-      const message =
-        err.response?.data?.message || 'Wrong email or password. Please check your credentials.';
+      let message;
+      if (!err.response) {
+        message =
+          'Cannot connect to the backend server. Please verify VITE_API_URL and backend CORS (CLIENT_URL).';
+      } else if (err.response.data?.message) {
+        message = err.response.data.message;
+      } else if (err.response.status === 401) {
+        message = 'Wrong email or password. Please check your credentials.';
+      } else {
+        message = `Unable to sign in (HTTP ${err.response.status}). Please check backend API configuration.`;
+      }
       return { success: false, message };
     }
   };
@@ -84,7 +93,9 @@ export const AuthProvider = ({ children }) => {
       _saveSession(newToken, data);
       return { success: true };
     } catch (err) {
-      const message = err.response?.data?.message || 'Registration failed. Please try again.';
+      const message = !err.response
+        ? 'Cannot connect to the backend server. Please verify VITE_API_URL and backend CORS (CLIENT_URL).'
+        : err.response.data?.message || 'Registration failed. Please try again.';
       return { success: false, message };
     }
   };

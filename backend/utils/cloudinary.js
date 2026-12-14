@@ -26,7 +26,10 @@ const toDataUri = (fileBuffer, mimetype = 'image/jpeg') =>
   `data:${mimetype};base64,${fileBuffer.toString('base64')}`;
 
 const uploadToCloudinary = async (fileBuffer, folderName, mimetype = 'image/jpeg') => {
-  if (!isConfigured()) {
+  if (
+    !isConfigured() ||
+    (process.env.NODE_ENV === 'test' && process.env.ALLOW_LIVE_CLOUDINARY_IN_TEST !== 'true')
+  ) {
     return toDataUri(fileBuffer, mimetype);
   }
 
