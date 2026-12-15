@@ -281,8 +281,8 @@ const LandingBannerCarousel = ({
           <div
             className={`relative w-full overflow-hidden ${
               compact
-                ? 'h-[260px] sm:h-[340px]'
-                : 'min-h-[560px] h-[calc(100vh-7.25rem)] max-h-[820px]'
+                ? 'h-[240px] sm:h-[340px]'
+                : 'min-h-[500px] sm:min-h-[540px] lg:h-[calc(100vh-7.25rem)] lg:max-h-[820px]'
             }`}
           >
             <AnimatePresence mode="wait" initial={false}>
@@ -292,11 +292,15 @@ const LandingBannerCarousel = ({
                 animate={motionProps.animate}
                 exit={motionProps.exit}
                 transition={motionProps.transition}
-                className="absolute inset-0 w-full h-full flex items-center justify-center"
+                className={`${
+                  compact
+                    ? 'absolute inset-0 w-full h-full'
+                    : 'relative lg:absolute lg:inset-0 w-full min-h-[500px] sm:min-h-[540px] lg:h-full'
+                } flex items-center justify-center`}
               >
                 {current.isFixedHomeHero && heroData ? (
                   /* Slide 1: Crystal-Clear HD Laptop Backdrop + Crisp Retina Vector UI Overlay */
-                  <div className="relative w-full h-full flex items-center overflow-hidden bg-slate-950">
+                  <div className="relative w-full h-full min-h-[500px] sm:min-h-[540px] lg:min-h-0 flex items-center overflow-hidden bg-slate-950">
                     {/* Sharp 16:9 HD Developer Workspace Backdrop */}
                     <img
                       src="/hero-coding-bg.jpg"
@@ -309,45 +313,45 @@ const LandingBannerCarousel = ({
                     <div className="absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-accent/20 blur-[110px] pointer-events-none" />
 
                     {/* Foreground Crisp Content */}
-                    <div className="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-14 lg:px-16 pb-16 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                    <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-14 lg:px-16 pb-20 sm:pb-24 pt-6 sm:pt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
                       <div className="lg:col-span-7 space-y-4 sm:space-y-5 text-center lg:text-left">
-                        <div className="space-y-3">
-                          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
+                        <div className="space-y-2.5 sm:space-y-3">
+                          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
                             <img
                               src="/gprec-logo.png"
                               alt="G. Pulla Reddy Engineering College Logo"
-                              className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 object-contain shadow-xl ring-2 ring-white/30 shrink-0"
+                              className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 object-contain shadow-xl ring-2 ring-white/30 shrink-0"
                             />
-                            <h1 className="text-xl sm:text-2xl lg:text-3xl xl:text-[2.1rem] font-extrabold tracking-tight leading-tight text-white drop-shadow-sm">
+                            <h1 className="text-lg sm:text-2xl lg:text-3xl xl:text-[2.1rem] font-extrabold tracking-tight leading-tight text-white drop-shadow-sm">
                               {heroData.heroTitle || 'G. Pulla Reddy Engineering College'}
                             </h1>
                           </div>
 
-                          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-accent-200 shadow-sm">
-                            <span className="relative flex h-2 w-2">
+                          <div className="inline-flex items-center gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] sm:text-xs font-semibold text-accent-200 shadow-sm max-w-full">
+                            <span className="relative flex h-2 w-2 shrink-0">
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
                             </span>
-                            <span>{heroData.heroBadge}</span>
+                            <span className="truncate">{heroData.heroBadge}</span>
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                          <span className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary-300 via-secondary-300 to-accent-300">
+                        <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-3">
+                          <span className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary-300 via-secondary-300 to-accent-300">
                             {heroData.heroHighlight}
                           </span>
                           {heroData.heroDepartment && (
-                            <span className="px-3.5 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 text-slate-100 text-xs sm:text-sm font-bold tracking-wider uppercase">
+                            <span className="px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 text-slate-100 text-[11px] sm:text-sm font-bold tracking-wider uppercase">
                               {heroData.heroDepartment}
                             </span>
                           )}
                         </div>
 
-                        <p className="text-sm sm:text-base text-slate-200/95 max-w-xl mx-auto lg:mx-0 leading-relaxed lg:border-l-2 lg:border-primary/70 lg:pl-4">
+                        <p className="text-xs sm:text-base text-slate-200/95 max-w-xl mx-auto lg:mx-0 leading-relaxed lg:border-l-2 lg:border-primary/70 lg:pl-4">
                           {heroData.heroSubtitle}
                         </p>
 
-                        <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+                        <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-3 pt-1">
                           <Link
                             to={
                               user
@@ -356,14 +360,14 @@ const LandingBannerCarousel = ({
                                 ? '/login'
                                 : '/register'
                             }
-                            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-primary via-secondary to-accent text-white font-bold text-sm shadow-lg shadow-primary/35 hover:opacity-95 hover:-translate-y-0.5 transition-all"
+                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-primary via-secondary to-accent text-white font-bold text-xs sm:text-sm shadow-lg shadow-primary/35 hover:opacity-95 hover:-translate-y-0.5 transition-all"
                           >
                             <span>{user ? 'Launch Dashboard' : "Join Coders' Club"}</span>
                             <HiArrowRight className="w-4 h-4" />
                           </Link>
                           <a
                             href="#events"
-                            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 backdrop-blur-md text-white font-semibold text-sm transition-all"
+                            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3 rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 backdrop-blur-md text-white font-semibold text-xs sm:text-sm transition-all"
                           >
                             Explore Events
                           </a>
@@ -371,7 +375,7 @@ const LandingBannerCarousel = ({
                             <button
                               type="button"
                               onClick={onOpenPoster}
-                              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-primary/25 hover:bg-primary/35 border border-primary/40 text-white text-sm font-semibold backdrop-blur-md cursor-pointer transition-colors"
+                              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-primary/25 hover:bg-primary/35 border border-primary/40 text-white text-xs sm:text-sm font-semibold backdrop-blur-md cursor-pointer transition-colors"
                             >
                               <HiPhoto className="w-4 h-4" />
                               View Poster
@@ -450,7 +454,7 @@ const LandingBannerCarousel = ({
                 ) : current.isShowcase ? (
                   /* Built-in Animated Showcase Slide */
                   <div
-                    className={`relative w-full h-full bg-gradient-to-br ${current.gradient} text-white flex items-center`}
+                    className={`relative w-full h-full min-h-[500px] sm:min-h-[540px] lg:min-h-0 bg-gradient-to-br ${current.gradient} text-white flex items-center`}
                   >
                     <div
                       className="absolute inset-0 opacity-20 pointer-events-none"
@@ -460,7 +464,7 @@ const LandingBannerCarousel = ({
                         backgroundSize: '24px 24px',
                       }}
                     />
-                    <div className="relative z-10 w-full max-w-5xl mx-auto px-8 sm:px-16 pb-14 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+                    <div className="relative z-10 w-full max-w-5xl mx-auto px-5 sm:px-16 pt-8 pb-20 sm:pb-24 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 sm:gap-8">
                       <div className="space-y-4 max-w-2xl">
                         <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-bold uppercase tracking-widest">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" />
@@ -496,7 +500,7 @@ const LandingBannerCarousel = ({
                   </div>
                 ) : (
                   /* Admin-Uploaded Landing Page Image or Event Poster Slide */
-                  <div className="relative w-full h-full flex items-center justify-center bg-slate-950">
+                  <div className="relative w-full h-full min-h-[420px] sm:min-h-[500px] lg:min-h-0 flex items-center justify-center bg-slate-950">
                     <img
                       src={current.imageUrl}
                       alt=""
@@ -570,8 +574,16 @@ const LandingBannerCarousel = ({
 
             {/* Slideshow Controls Bar Positioned INSIDE the Bottom of the Page Frame */}
             {count > 1 && (
-              <div className="absolute bottom-3.5 inset-x-3.5 sm:bottom-5 sm:inset-x-6 z-30 flex items-center justify-between gap-3 px-4 py-2 rounded-2xl bg-slate-950/60 backdrop-blur-xl border border-white/15 text-white shadow-xl">
-                <div className="flex items-center gap-3">
+              <div className="absolute bottom-3 inset-x-3 sm:bottom-5 sm:inset-x-6 z-30 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2 rounded-2xl bg-slate-950/65 backdrop-blur-xl border border-white/15 text-white shadow-xl">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={goPrev}
+                    aria-label="Previous slide"
+                    className="sm:hidden p-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white cursor-pointer transition-colors"
+                  >
+                    <HiChevronLeft className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => setManualPaused((p) => !p)}
@@ -585,25 +597,34 @@ const LandingBannerCarousel = ({
                     )}
                   </button>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 overflow-x-auto">
                     {slides.map((banner, idx) => (
                       <button
                         key={`${banner._id || idx}-dot`}
                         type="button"
                         onClick={() => goTo(idx)}
                         aria-label={`Show slide ${idx + 1}`}
-                        className={`h-2 rounded-full transition-all cursor-pointer ${
+                        className={`h-2 rounded-full transition-all cursor-pointer shrink-0 ${
                           idx === safeIndex
-                            ? 'w-7 bg-gradient-to-r from-primary-300 to-accent-300'
+                            ? 'w-6 sm:w-7 bg-gradient-to-r from-primary-300 to-accent-300'
                             : 'w-2 bg-white/35 hover:bg-white/70'
                         }`}
                       />
                     ))}
                   </div>
 
-                  <span className="text-[11px] font-semibold text-slate-200 tabular-nums">
+                  <span className="text-[11px] font-semibold text-slate-200 tabular-nums shrink-0">
                     {safeIndex + 1} / {count}
                   </span>
+
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    aria-label="Next slide"
+                    className="sm:hidden p-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white cursor-pointer transition-colors"
+                  >
+                    <HiChevronRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
 
                 {autoPlay && (

@@ -47,7 +47,7 @@ const NavbarBase = ({
   };
 
   return (
-    <header className="sticky top-0 z-20 w-full h-20 px-6 glass flex items-center justify-between border-b border-slate-200/20 dark:border-slate-800/10">
+    <header className="sticky top-0 z-20 w-full h-16 sm:h-20 px-4 sm:px-6 glass flex items-center justify-between border-b border-slate-200/20 dark:border-slate-800/10">
       {/* Left: Mobile Menu Toggle + Back Arrow + Role Title */}
       <div className="flex items-center gap-3 min-w-0">
         <button
@@ -88,12 +88,19 @@ const NavbarBase = ({
         <HiMagnifyingGlass className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
       </form>
 
-      {/* Controls: Mode, Notification, Profile */}
-      <div className="flex items-center gap-4">
+      {/* Controls: Search (mobile), Mode, Notification, Profile */}
+      <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+        <Link
+          to="/dashboard/search"
+          aria-label="Search"
+          className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors md:hidden"
+        >
+          <HiMagnifyingGlass className="w-5 h-5" />
+        </Link>
         <button
           onClick={toggleTheme}
           aria-label="Toggle theme"
-          className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+          className="p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
         >
           {theme === 'dark' ? <HiSun className="w-5 h-5" /> : <HiMoon className="w-5 h-5" />}
         </button>

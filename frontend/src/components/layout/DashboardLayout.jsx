@@ -52,7 +52,7 @@ const DashboardLayout = () => {
               transition={{ type: 'spring', damping: 25 }}
               className="relative z-10 w-[260px]"
             >
-              <Sidebar isOpen={true} toggleSidebar={toggleMobileSidebar} />
+              <Sidebar isOpen={true} isMobile toggleSidebar={toggleMobileSidebar} />
             </motion.div>
           </div>
         )}
@@ -117,7 +117,7 @@ const DashboardLayout = () => {
           )}
         </AnimatePresence>
 
-        <main className="flex-1 p-6 md:p-8 overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto overflow-x-hidden">
           <Outlet />
         </main>
       </div>

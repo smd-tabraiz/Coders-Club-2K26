@@ -426,7 +426,7 @@ const AdminRegistrations = () => {
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row flex-wrap gap-3">
-        <div className="relative flex-1 min-w-[220px]">
+        <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[220px]">
           <input
             type="text"
             placeholder="Search name, team, roll no, ticket, or venue..."

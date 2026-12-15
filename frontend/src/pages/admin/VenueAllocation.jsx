@@ -431,7 +431,7 @@ const VenueAllocation = () => {
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative min-w-[260px]">
+          <div className="relative w-full sm:w-auto sm:min-w-[260px]">
             <select
               aria-label="Select event"
               value={effectiveEventId}
@@ -685,8 +685,8 @@ const VenueAllocation = () => {
               </div>
 
               {/* Clean Bordered Room Table */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-                <table className="w-full text-sm">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+                <table className="w-full min-w-[460px] text-sm">
                   <thead>
                     <tr className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       <th className="px-4 py-3 text-left w-10">#</th>
@@ -1103,7 +1103,7 @@ const VenueAllocation = () => {
                 </p>
               </div>
 
-              <div className="relative min-w-[260px]">
+              <div className="relative w-full sm:w-auto sm:min-w-[260px]">
                 <input
                   type="text"
                   placeholder="Search student, roll no, ticket..."

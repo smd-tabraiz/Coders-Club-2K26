@@ -554,14 +554,14 @@ const Landing = () => {
               : 'bg-white/85 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-200/70 dark:border-white/10 shadow-sm py-3.5'
           }`}
         >
-          <div className="flex items-center justify-between gap-4">
-            <Link to="/" className="flex items-center gap-3 shrink-0 group">
+          <div className="flex items-center justify-between gap-2 sm:gap-4">
+            <Link to="/" className="flex items-center gap-2.5 sm:gap-3 min-w-0 group">
               <ClubLogo size="md" alt={`${clubName} Logo`} />
-              <div className="leading-tight">
-                <span className="block font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white">
+              <div className="leading-tight min-w-0">
+                <span className="block font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white truncate">
                   {clubName}
                 </span>
-                <span className="block text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                <span className="block text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400 truncate">
                   {site?.tagline || 'Code. Build. Innovate.'}
                 </span>
               </div>
@@ -801,8 +801,8 @@ const Landing = () => {
         className="bg-white dark:bg-slate-900/80 border-y border-slate-200/90 dark:border-slate-800 relative overflow-hidden"
       >
         <div className="absolute inset-0 bg-gradient-to-r from-primary/[0.04] via-secondary/[0.03] to-accent/[0.04] dark:from-primary/10 dark:via-transparent dark:to-accent/10 pointer-events-none" />
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/90 dark:divide-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+          <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/90 dark:divide-slate-800 [&>*:nth-child(odd)]:border-r [&>*:nth-child(odd)]:border-slate-200/90 dark:[&>*:nth-child(odd)]:border-slate-800 lg:[&>*:nth-child(odd)]:border-r-0">
             <Counter value={stats.activeMembers} label="Active Members" icon={HiUsers} />
             <Counter value={stats.totalEvents} label="Events Published" icon={HiCalendarDays} />
             <Counter value={stats.totalRegistrations} label="Registrations" icon={HiTrophy} />
@@ -812,7 +812,7 @@ const Landing = () => {
       </section>
 
       {/* ── 5. Live Club Events Showcase + Interactive Filters ────────────── */}
-      <section id="events" className="py-24 max-w-7xl mx-auto px-6">
+      <section id="events" className="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 scroll-mt-24">
         <div className="mb-12">
           <SectionHeading
             eyebrow="Events & Workshops"
@@ -938,9 +938,9 @@ const Landing = () => {
       {/* ── 6. Core Team with Domain Category Tabs (from MongoDB) ─────────── */}
       <section
         id="team"
-        className="py-24 bg-slate-100/70 dark:bg-slate-900/40 border-y border-slate-200/80 dark:border-slate-800/80"
+        className="py-16 sm:py-24 bg-slate-100/70 dark:bg-slate-900/40 border-y border-slate-200/80 dark:border-slate-800/80 scroll-mt-24"
       >
-        <div className="max-w-7xl mx-auto px-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="mb-12">
             <SectionHeading
               eyebrow={teamBatch ? `Batch ${teamBatch} Leadership` : 'Club Leadership'}
@@ -1069,7 +1069,7 @@ const Landing = () => {
       </section>
 
       {/* ── 7. Editorial Bento Gallery with Lightbox (from MongoDB) ───────── */}
-      <section id="gallery" className="py-24 max-w-7xl mx-auto px-6">
+      <section id="gallery" className="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 scroll-mt-24">
         <SectionHeading
           eyebrow="Highlights"
           title="Moments from Campus"
@@ -1091,8 +1091,8 @@ const Landing = () => {
             {galleryItems.map((item, idx) => {
               const spanClass =
                 galleryItems.length >= 4 && idx === 0
-                  ? 'sm:col-span-2 lg:col-span-2 h-72'
-                  : 'h-72';
+                  ? 'sm:col-span-2 lg:col-span-2 h-56 sm:h-72'
+                  : 'h-56 sm:h-72';
               return (
                 <button
                   key={item._id}
@@ -1160,15 +1160,15 @@ const Landing = () => {
       )}
 
       {/* ── 9. Contact Section ────────────────────────────────────────────── */}
-      <section id="contact" className="py-24 max-w-7xl mx-auto px-6">
+      <section id="contact" className="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 scroll-mt-24">
         <SectionHeading
           eyebrow="Get in Touch"
           title={`Contact ${clubName}`}
           subtitle="Have a question about upcoming events, sponsorship, or club membership? Send us a message directly."
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-5 p-8 rounded-2xl bg-gradient-to-br from-primary-50 via-white to-secondary-50 dark:from-slate-900 dark:via-slate-950 dark:to-slate-900 text-slate-900 dark:text-white border border-primary/15 dark:border-slate-800 shadow-sm space-y-6 flex flex-col justify-between relative overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+          <div className="lg:col-span-5 p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-primary-50 via-white to-secondary-50 dark:from-slate-900 dark:via-slate-950 dark:to-slate-900 text-slate-900 dark:text-white border border-primary/15 dark:border-slate-800 shadow-sm space-y-6 flex flex-col justify-between relative overflow-hidden">
             <div className="space-y-6 relative z-10">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-widest text-primary dark:text-accent-300">
@@ -1258,7 +1258,7 @@ const Landing = () => {
             )}
           </div>
 
-          <div className="lg:col-span-7 p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+          <div className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm">
             {contactSuccess ? (
               <div className="py-12 text-center space-y-3">
                 <HiCheckCircle className="w-12 h-12 text-emerald-500 mx-auto" />
