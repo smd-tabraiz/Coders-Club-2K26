@@ -234,8 +234,16 @@ const Landing = () => {
   const [lightboxImage, setLightboxImage] = useState(null);
   const [emailCopied, setEmailCopied] = useState(false);
 
-  // 100% live database state
-  const [events, setEvents] = useState([]);
+  // 100% live database state (hydrated cleanly from cache to prevent refresh flicker)
+  const [events, setEvents] = useState(() => {
+    try {
+      const cached = localStorage.getItem('cc_public_events');
+      const parsed = cached ? JSON.parse(cached) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
   const [teamMembers, setTeamMembers] = useState([]);
   const [teamBatch, setTeamBatch] = useState('');
   const [galleryItems, setGalleryItems] = useState([]);
@@ -245,7 +253,14 @@ const Landing = () => {
     totalRegistrations: 0,
     totalGallery: 0,
   });
-  const [site, setSite] = useState(null);
+  const [site, setSite] = useState(() => {
+    try {
+      const cached = localStorage.getItem('cc_public_settings');
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
   const [loading, setLoading] = useState(true);
 
   // Event poster popup state for hosted (non-completed) events
@@ -262,14 +277,24 @@ const Landing = () => {
   const [contactSuccess, setContactSuccess] = useState(false);
   const [contactError, setContactError] = useState('');
 
+  const applyEvents = useCallback((list) => {
+    const safeList = Array.isArray(list) ? list : [];
+    setEvents(safeList);
+    try {
+      localStorage.setItem('cc_public_events', JSON.stringify(safeList.slice(0, 12)));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, []);
+
   const loadEvents = useCallback(async () => {
     try {
       const res = await getAllEvents();
-      setEvents(res.data?.data || []);
+      applyEvents(res.data?.data || []);
     } catch {
       // keep existing state on transient failure
     }
-  }, []);
+  }, [applyEvents]);
 
   const loadTeams = useCallback(async () => {
     try {
@@ -307,14 +332,24 @@ const Landing = () => {
     }
   }, []);
 
+  const applyPublicSettings = useCallback((data) => {
+    if (!data) return;
+    setSite(data);
+    try {
+      localStorage.setItem('cc_public_settings', JSON.stringify(data));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, []);
+
   const loadSettings = useCallback(async () => {
     try {
       const res = await getPublicSettings();
-      if (res.data?.data) setSite(res.data.data);
+      if (res.data?.data) applyPublicSettings(res.data.data);
     } catch {
       // keep existing state
     }
-  }, []);
+  }, [applyPublicSettings]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 36);
@@ -335,7 +370,7 @@ const Landing = () => {
         if (!active) return;
 
         if (eventsRes.status === 'fulfilled') {
-          setEvents(eventsRes.value.data?.data || []);
+          applyEvents(eventsRes.value.data?.data || []);
         }
         if (teamsRes.status === 'fulfilled') {
           const batches = teamsRes.value.data?.data || [];
@@ -356,7 +391,7 @@ const Landing = () => {
           setStats(statsRes.value.data.data);
         }
         if (settingsRes.status === 'fulfilled' && settingsRes.value.data?.data) {
-          setSite(settingsRes.value.data.data);
+          applyPublicSettings(settingsRes.value.data.data);
         }
       })
       .finally(() => {
@@ -366,7 +401,7 @@ const Landing = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [applyEvents, applyPublicSettings]);
 
   // Real-time Socket.IO listeners
   useSocketEvent('events:updated', loadEvents);
@@ -375,7 +410,7 @@ const Landing = () => {
   useSocketEvent('stats:updated', loadStats);
   useSocketEvent('settings:updated', (payload) => {
     if (payload?.settings) {
-      setSite(payload.settings);
+      applyPublicSettings(payload.settings);
     } else {
       loadSettings();
     }
@@ -405,7 +440,7 @@ const Landing = () => {
     });
   };
 
-  const clubName = site?.clubName || "Coders' Club";
+  const clubName = site?.clubName || 'Coders Club GPREC';
   const heroBadge =
     !site?.heroBadge || site.heroBadge === 'G. Pulla Reddy Engineering College · Official Coding Chapter'
       ? 'Kurnool, Andhra Pradesh · Official Technical Chapter'
@@ -527,7 +562,7 @@ const Landing = () => {
                   {clubName}
                 </span>
                 <span className="block text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">
-                  {site?.tagline || 'GPREC · Kurnool'}
+                  {site?.tagline || 'Code. Build. Innovate.'}
                 </span>
               </div>
             </Link>
@@ -679,9 +714,17 @@ const Landing = () => {
 
       {/* ── 2. Top Home Slideshow Stage (Landing Pages + Hero One by One) ── */}
       <header>
+        {site?.siteNoticeBanner && (
+          <div className="pt-20 sm:pt-24 px-3 sm:px-6 bg-slate-50 dark:bg-slate-950 -mb-16 sm:-mb-20 relative z-20">
+            <div className="max-w-[1440px] mx-auto px-4 py-2 rounded-xl bg-gradient-to-r from-primary/10 via-secondary/10 to-accent/10 border border-primary/20 text-center text-xs sm:text-sm font-semibold text-primary dark:text-primary-200">
+              {site.siteNoticeBanner}
+            </div>
+          </div>
+        )}
         <LandingBannerCarousel
           banners={site?.landingBanners || []}
           events={events}
+          eventsLoading={loading && events.length === 0}
           autoPlay={site?.bannerAutoPlay !== false}
           intervalSeconds={site?.bannerIntervalSeconds ?? 4}
           animationEffect={site?.bannerAnimationEffect || 'slide'}

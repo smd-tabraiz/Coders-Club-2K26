@@ -81,7 +81,7 @@ const SettingSchema = new mongoose.Schema(
     },
     clubName: {
       type: String,
-      default: "Coders' Club GPREC",
+      default: 'Coders Club GPREC',
       trim: true,
     },
     shortCode: {
@@ -238,6 +238,30 @@ const SettingSchema = new mongoose.Schema(
     certificatePrefix: {
       type: String,
       default: 'CC-GPREC',
+      trim: true,
+    },
+    underConstruction: {
+      type: Boolean,
+      default: false,
+    },
+    underConstructionTitle: {
+      type: String,
+      default: 'Application Under Construction',
+      trim: true,
+    },
+    underConstructionMessage: {
+      type: String,
+      default: "We are upgrading the Coders' Club GPREC portal with new features. Please check back shortly!",
+      trim: true,
+    },
+    underConstructionEta: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    siteNoticeBanner: {
+      type: String,
+      default: '',
       trim: true,
     },
     landingBanners: {

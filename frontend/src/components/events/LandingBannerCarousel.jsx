@@ -105,6 +105,7 @@ const getMotionProps = (effect, direction) => {
 const LandingBannerCarousel = ({
   banners = [],
   events = [],
+  eventsLoading = false,
   autoPlay = true,
   intervalSeconds = 4,
   animationEffect = 'slide',
@@ -148,18 +149,21 @@ const LandingBannerCarousel = ({
         _id: 'home-hero-banner',
         isFixedHomeHero: true,
       };
-      const extraSlides =
-        customSlides.length > 0
-          ? customSlides
-          : eventSlides.length > 0
-          ? eventSlides
-          : DEFAULT_SHOWCASE_SLIDES;
+      let extraSlides = [];
+      if (customSlides.length > 0) {
+        extraSlides = customSlides;
+      } else if (eventSlides.length > 0) {
+        extraSlides = eventSlides;
+      } else if (!eventsLoading) {
+        extraSlides = DEFAULT_SHOWCASE_SLIDES;
+      }
       return [fixedHeroSlide, ...extraSlides];
     }
 
     if (customSlides.length > 0) return customSlides;
-    return eventSlides.length > 0 ? eventSlides : DEFAULT_SHOWCASE_SLIDES;
-  }, [customSlides, events, heroData]);
+    if (eventSlides.length > 0) return eventSlides;
+    return eventsLoading ? [] : DEFAULT_SHOWCASE_SLIDES;
+  }, [customSlides, events, eventsLoading, heroData]);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);

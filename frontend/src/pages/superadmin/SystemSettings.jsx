@@ -12,6 +12,7 @@ import {
   HiAdjustmentsHorizontal,
   HiPhoto,
   HiEnvelope,
+  HiWrenchScrewdriver,
 } from 'react-icons/hi2';
 import { getSettings, updateSettings } from '../../api/services';
 import { useSocketEvent } from '../../hooks/useSocketEvent';
@@ -43,11 +44,11 @@ const DEFAULT_FORM = {
   clubName: 'Coders Club GPREC',
   shortCode: 'CC',
   tagline: 'Code. Build. Innovate.',
-  college: 'G. Pulla Reddy Engineering College (GPREC)',
+  college: 'G. Pulla Reddy Engineering College',
   campusLocation: 'G. Pulla Reddy Engineering College, Kurnool, Andhra Pradesh 518007',
-  facultyCoordinator: 'Department of CSE, GPREC',
+  facultyCoordinator: 'Department of ECS',
   footerDescription:
-    'The official student coding community at G. Pulla Reddy Engineering College — advancing DSA, software engineering, and collaborative building.',
+    "The official student coding community at G. Pulla Reddy Engineering College (Department of ECS) — advancing DSA, software engineering, and collaborative building.",
   email: 'codersclub@gprec.ac.in',
   phone: '',
   website: 'https://gprec.ac.in',
@@ -56,28 +57,34 @@ const DEFAULT_FORM = {
   instagram: '',
   mapEmbedUrl:
     'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3838.223846663246!2d78.03152641477759!3d15.820986789033327!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bb5e33d4e0e5a87%3A0xe54fb77d0cf0c451!2sG.Pulla%20Reddy%20Engineering%20College!5e0!3m2!1sen!2sin!4v1689255655021!5m2!1sen!2sin',
-  heroBadge: 'G. Pulla Reddy Engineering College · Official Coding Chapter',
-  heroTitle: 'Build, Compete &',
-  heroHighlight: 'Ship Real Software',
+  heroBadge: 'Kurnool, Andhra Pradesh · Official Technical Chapter',
+  heroTitle: 'G. Pulla Reddy Engineering College',
+  heroHighlight: "Coders' Club",
   heroSubtitle:
-    'Coders Club GPREC connects ambitious student engineers through weekly algorithmic contests, hands-on full-stack bootcamps, campus hackathons, and peer code mentorship.',
+    "Coders' Club (Department of ECS) connects ambitious student engineers through weekly algorithmic contests, hands-on full-stack bootcamps, campus hackathons, and peer mentorship.",
   heroTracks: ['DSA & Competitive Coding', 'Full-Stack Web', 'AI / ML & Cloud', 'Open Source'],
   codeSnippetFile: 'coders-club-gprec.ts',
   aboutEyebrow: 'What We Do',
   aboutTitle: 'Built for Student Engineers',
   aboutSubtitle:
-    'Six core initiatives designed to bridge the gap between university coursework and production software engineering.',
+    'Initiatives designed to bridge the gap between university coursework and production software engineering.',
   pillars: [],
   testimonialsEyebrow: 'Community Voices',
   testimonialsTitle: 'What GPREC Coders Say',
   testimonials: [],
   ctaTitle: 'Ready to Level Up Your Engineering Skills?',
   ctaSubtitle:
-    'Create your student account to register for upcoming contests, download event tickets, and climb the GPREC leaderboard.',
+    'Create your student account to register for upcoming contests, download event tickets, and track your participation.',
   registrationOpen: true,
   allowGuestView: true,
   maxTeamSize: 5,
   certificatePrefix: 'CC-GPREC',
+  underConstruction: false,
+  underConstructionTitle: 'Application Under Construction',
+  underConstructionMessage:
+    "We are upgrading the Coders' Club GPREC portal with new features. Please check back shortly!",
+  underConstructionEta: '',
+  siteNoticeBanner: '',
   landingBanners: [],
   bannerAutoPlay: true,
   bannerIntervalSeconds: 4,
@@ -149,10 +156,11 @@ const SettingsToggle = ({ label, name, checked, onChange, description }) => (
 const TABS = [
   { id: 'general', label: 'Club & Contact', icon: HiBuildingOffice2 },
   { id: 'landing', label: 'Hero & CTA', icon: HiSparkles },
-  { id: 'banners', label: 'Event Banners', icon: HiPhoto },
+  { id: 'banners', label: 'Landing Pages & Banners', icon: HiPhoto },
   { id: 'pillars', label: 'What We Do', icon: HiSquares2X2 },
   { id: 'testimonials', label: 'Testimonials', icon: HiChatBubbleLeftRight },
   { id: 'email', label: 'Email (Nodemailer)', icon: HiEnvelope },
+  { id: 'maintenance', label: 'Under Construction', icon: HiWrenchScrewdriver },
   { id: 'platform', label: 'Platform Rules', icon: HiAdjustmentsHorizontal },
 ];
 
@@ -171,6 +179,23 @@ const SystemSettings = () => {
       const merged = {
         ...DEFAULT_FORM,
         ...serverData,
+        clubName: serverData.clubName || DEFAULT_FORM.clubName,
+        facultyCoordinator:
+          !serverData.facultyCoordinator || serverData.facultyCoordinator === 'Department of CSE, GPREC'
+            ? DEFAULT_FORM.facultyCoordinator
+            : serverData.facultyCoordinator,
+        heroBadge:
+          !serverData.heroBadge || serverData.heroBadge === 'G. Pulla Reddy Engineering College · Official Coding Chapter'
+            ? DEFAULT_FORM.heroBadge
+            : serverData.heroBadge,
+        heroTitle:
+          !serverData.heroTitle || serverData.heroTitle === 'Build, Compete &'
+            ? DEFAULT_FORM.heroTitle
+            : serverData.heroTitle,
+        heroHighlight:
+          !serverData.heroHighlight || serverData.heroHighlight === 'Ship Real Software'
+            ? DEFAULT_FORM.heroHighlight
+            : serverData.heroHighlight,
         pillars: Array.isArray(serverData.pillars) ? serverData.pillars : [],
         testimonials: Array.isArray(serverData.testimonials) ? serverData.testimonials : [],
         heroTracks: Array.isArray(serverData.heroTracks) ? serverData.heroTracks : DEFAULT_FORM.heroTracks,
@@ -178,6 +203,13 @@ const SystemSettings = () => {
         bannerAutoPlay: serverData.bannerAutoPlay !== false,
         bannerIntervalSeconds: serverData.bannerIntervalSeconds ?? 4,
         bannerAnimationEffect: serverData.bannerAnimationEffect || 'slide',
+        underConstruction: Boolean(serverData.underConstruction),
+        underConstructionTitle:
+          serverData.underConstructionTitle || DEFAULT_FORM.underConstructionTitle,
+        underConstructionMessage:
+          serverData.underConstructionMessage || DEFAULT_FORM.underConstructionMessage,
+        underConstructionEta: serverData.underConstructionEta || '',
+        siteNoticeBanner: serverData.siteNoticeBanner || '',
       };
       if (preserveSmtpIfMissing && serverData.smtpUser === undefined) {
         merged.smtpService = prev.smtpService;
@@ -372,6 +404,23 @@ const SystemSettings = () => {
             Edit everything visitors and students see across the landing page, contact portal, footer, and club rules — changes sync live via Socket.IO.
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('maintenance')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
+            form.underConstruction
+              ? 'bg-amber-500/15 border-amber-500/35 text-amber-600 dark:text-amber-400'
+              : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400'
+          }`}
+        >
+          <span
+            className={`w-2 h-2 rounded-full ${
+              form.underConstruction ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
+            }`}
+          />
+          {form.underConstruction ? 'Under Construction Active' : 'Portal Status: Live'}
+        </button>
       </div>
 
       {error && (
@@ -455,15 +504,15 @@ const SystemSettings = () => {
 
         {activeTab === 'landing' && (
           <SettingsSection
-            title="Landing Hero & Call-To-Action"
-            subtitle="Customize hero headline, focus tracks, terminal header, and CTA banner"
+            title="Landing Hero, Announcement & Call-To-Action"
+            subtitle="Customize hero headings, department label, focus tracks, live top announcement bar, and bottom CTA"
             icon={HiSparkles}
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <SettingsField label="Hero Eyebrow Badge" name="heroBadge" value={form.heroBadge} onChange={handleChange} />
-              <SettingsField label="Code Snippet Filename" name="codeSnippetFile" value={form.codeSnippetFile} onChange={handleChange} placeholder="coders-club-gprec.ts" />
-              <SettingsField label="Hero Main Title" name="heroTitle" value={form.heroTitle} onChange={handleChange} />
-              <SettingsField label="Hero Highlight Phrase" name="heroHighlight" value={form.heroHighlight} onChange={handleChange} />
+              <SettingsField label="Department Label" name="facultyCoordinator" value={form.facultyCoordinator} onChange={handleChange} placeholder="Department of ECS" />
+              <SettingsField label="Hero Main Heading (Institution)" name="heroTitle" value={form.heroTitle} onChange={handleChange} placeholder="G. Pulla Reddy Engineering College" />
+              <SettingsField label="Hero Sub-Heading (Club)" name="heroHighlight" value={form.heroHighlight} onChange={handleChange} placeholder="Coders' Club" />
             </div>
             <SettingsField
               label="Hero Subtitle"
@@ -479,6 +528,13 @@ const SystemSettings = () => {
               value={heroTracksInput}
               onChange={(e) => setHeroTracksInput(e.target.value)}
               placeholder="DSA & Competitive Coding, Full-Stack Web, AI / ML & Cloud, Open Source"
+            />
+            <SettingsField
+              label="Home Top Announcement Strip (Optional — leave blank to hide)"
+              name="siteNoticeBanner"
+              value={form.siteNoticeBanner}
+              onChange={handleChange}
+              placeholder="e.g. Registrations for CodeX Hackathon 2026 are now open!"
             />
             <div className="pt-4 border-t border-slate-200/10 space-y-4">
               <SettingsField label="Bottom CTA Title" name="ctaTitle" value={form.ctaTitle} onChange={handleChange} />
@@ -681,6 +737,68 @@ const SystemSettings = () => {
             onFieldChange={handleChange}
             onBulkChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
           />
+        )}
+
+        {activeTab === 'maintenance' && (
+          <SettingsSection
+            title="Application Under Construction Mode"
+            subtitle="Display an official maintenance screen to public visitors, students, and club members while Admins continue working"
+            icon={HiWrenchScrewdriver}
+          >
+            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25">
+              <SettingsToggle
+                label="Enable Application Under Construction Mode"
+                name="underConstruction"
+                checked={Boolean(form.underConstruction)}
+                onChange={handleChange}
+                description="When enabled, visitors and student/member logins see the Under Construction screen immediately. Admins & SuperAdmins keep full access and can turn this off anytime."
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
+              <SettingsField
+                label="Under Construction Headline"
+                name="underConstructionTitle"
+                value={form.underConstructionTitle}
+                onChange={handleChange}
+                placeholder="Application Under Construction"
+              />
+              <SettingsField
+                label="Expected Return / ETA (Optional)"
+                name="underConstructionEta"
+                value={form.underConstructionEta}
+                onChange={handleChange}
+                placeholder="e.g. Back online today at 6:00 PM"
+              />
+            </div>
+
+            <SettingsField
+              label="Message Shown to Visitors"
+              name="underConstructionMessage"
+              value={form.underConstructionMessage}
+              onChange={handleChange}
+              multiline
+              rows={3}
+              placeholder="We are upgrading the Coders' Club GPREC portal with new features. Please check back shortly!"
+            />
+
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Visitor Screen Preview
+              </p>
+              <p className="text-base font-extrabold text-slate-900 dark:text-white">
+                {form.underConstructionTitle || 'Application Under Construction'}
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                {form.underConstructionMessage || "We are upgrading the Coders' Club GPREC portal with new features."}
+              </p>
+              {form.underConstructionEta && (
+                <p className="text-xs font-semibold text-primary">
+                  Expected Return: {form.underConstructionEta}
+                </p>
+              )}
+            </div>
+          </SettingsSection>
         )}
 
         {activeTab === 'platform' && (

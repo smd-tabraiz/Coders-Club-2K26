@@ -5,6 +5,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 const DashboardLayout = lazy(() => import('./components/layout/DashboardLayout'));
 import ProtectedRoute from './components/common/ProtectedRoute';
 import GuestRoute from './components/common/GuestRoute';
+import MaintenanceGate from './components/common/MaintenanceGate';
 import Spinner from './components/ui/Spinner';
 import { useAuth } from './context/AuthContext';
 
@@ -77,7 +78,8 @@ const RoleHomeRouter = () => {
 function App() {
   return (
     <Router>
-      <Suspense fallback={<LoadingFallback />}>
+      <MaintenanceGate>
+        <Suspense fallback={<LoadingFallback />}>
         <Routes>
           {/* Public */}
           <Route path="/" element={<Landing />} />
@@ -151,7 +153,8 @@ function App() {
           {/* Catch-all */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </Suspense>
+        </Suspense>
+      </MaintenanceGate>
     </Router>
   );
 }
