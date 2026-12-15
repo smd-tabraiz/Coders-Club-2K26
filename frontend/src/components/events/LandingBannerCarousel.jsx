@@ -311,29 +311,36 @@ const LandingBannerCarousel = ({
                     {/* Foreground Crisp Content */}
                     <div className="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-14 lg:px-16 pb-16 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                       <div className="lg:col-span-7 space-y-4 sm:space-y-5 text-center lg:text-left">
-                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-accent-200 shadow-sm">
-                          <span className="relative flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-                          </span>
-                          <span>{heroData.heroBadge}</span>
+                        <div className="space-y-3">
+                          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
+                            <img
+                              src="/gprec-logo.png"
+                              alt="G. Pulla Reddy Engineering College Logo"
+                              className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 object-contain shadow-xl ring-2 ring-white/30 shrink-0"
+                            />
+                            <h1 className="text-xl sm:text-2xl lg:text-3xl xl:text-[2.1rem] font-extrabold tracking-tight leading-tight text-white drop-shadow-sm">
+                              {heroData.heroTitle || 'G. Pulla Reddy Engineering College'}
+                            </h1>
+                          </div>
+
+                          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-accent-200 shadow-sm">
+                            <span className="relative flex h-2 w-2">
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                            </span>
+                            <span>{heroData.heroBadge}</span>
+                          </div>
                         </div>
 
-                        <div className="space-y-2">
-                          <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold tracking-tight leading-[1.08] text-white drop-shadow-sm">
-                            {heroData.heroTitle}
-                          </h1>
-
-                          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                            <span className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-300 via-secondary-300 to-accent-300">
-                              {heroData.heroHighlight}
+                        <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                          <span className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary-300 via-secondary-300 to-accent-300">
+                            {heroData.heroHighlight}
+                          </span>
+                          {heroData.heroDepartment && (
+                            <span className="px-3.5 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 text-slate-100 text-xs sm:text-sm font-bold tracking-wider uppercase">
+                              {heroData.heroDepartment}
                             </span>
-                            {heroData.heroDepartment && (
-                              <span className="px-3 py-1 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 text-slate-100 text-xs sm:text-sm font-bold tracking-wider uppercase">
-                                {heroData.heroDepartment}
-                              </span>
-                            )}
-                          </div>
+                          )}
                         </div>
 
                         <p className="text-sm sm:text-base text-slate-200/95 max-w-xl mx-auto lg:mx-0 leading-relaxed lg:border-l-2 lg:border-primary/70 lg:pl-4">

@@ -446,7 +446,7 @@ const Landing = () => {
       ? 'Kurnool, Andhra Pradesh · Official Technical Chapter'
       : site.heroBadge;
   const heroTitle =
-    !site?.heroTitle || site.heroTitle === 'Build, Compete &'
+    !site?.heroTitle || /^build,\s*compete/i.test(site.heroTitle)
       ? 'G. Pulla Reddy Engineering College'
       : site.heroTitle;
   const heroHighlight =

@@ -189,7 +189,7 @@ const SystemSettings = () => {
             ? DEFAULT_FORM.heroBadge
             : serverData.heroBadge,
         heroTitle:
-          !serverData.heroTitle || serverData.heroTitle === 'Build, Compete &'
+          !serverData.heroTitle || /^build,\s*compete/i.test(serverData.heroTitle)
             ? DEFAULT_FORM.heroTitle
             : serverData.heroTitle,
         heroHighlight:
