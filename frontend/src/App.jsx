@@ -28,6 +28,7 @@ const CreateEvent = lazy(() => import('./pages/admin/CreateEvent'));
 const AdminEvents = lazy(() => import('./pages/admin/AdminEvents'));
 const AdminRegistrations = lazy(() => import('./pages/admin/AdminRegistrations'));
 const VenueAllocation = lazy(() => import('./pages/admin/VenueAllocation'));
+const LandingPages = lazy(() => import('./pages/admin/LandingPages'));
 const AdminNotifications = lazy(() => import('./pages/admin/AdminNotifications'));
 const ContactMessages = lazy(() => import('./pages/admin/ContactMessages'));
 const CertificateManagement = lazy(() => import('./pages/admin/CertificateManagement'));
@@ -131,6 +132,7 @@ function App() {
                 <Route path="admin/events" element={<AdminEvents />} />
                 <Route path="admin/registrations" element={<AdminRegistrations />} />
                 <Route path="admin/venue-allocation" element={<VenueAllocation />} />
+                <Route path="admin/landing-pages" element={<LandingPages />} />
                 <Route path="events/create" element={<CreateEvent />} />
                 <Route path="events/:id/edit" element={<CreateEvent />} />
                 <Route path="admin/add-admin" element={<AddAdmin />} />

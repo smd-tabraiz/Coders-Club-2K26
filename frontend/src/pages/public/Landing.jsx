@@ -2,10 +2,28 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  HiUsers, HiCalendarDays, HiCodeBracket, HiTrophy, HiChevronDown,
-  HiBars3, HiXMark, HiSun, HiMoon, HiMapPin, HiEnvelope, HiArrowRight,
-  HiCpuChip, HiRocketLaunch, HiAcademicCap, HiCommandLine, HiCheckCircle,
-  HiPaperAirplane, HiPhoto, HiUserGroup,
+  HiUsers,
+  HiCalendarDays,
+  HiCodeBracket,
+  HiTrophy,
+  HiBars3,
+  HiXMark,
+  HiSun,
+  HiMoon,
+  HiMapPin,
+  HiEnvelope,
+  HiArrowRight,
+  HiCpuChip,
+  HiRocketLaunch,
+  HiAcademicCap,
+  HiCommandLine,
+  HiCheckCircle,
+  HiPaperAirplane,
+  HiPhoto,
+  HiUserGroup,
+  HiClipboardDocument,
+  HiCheck,
+  HiArrowsPointingOut,
 } from 'react-icons/hi2';
 import { SiGithub, SiLinkedin, SiInstagram } from 'react-icons/si';
 import { useAuth } from '../../context/AuthContext';
@@ -109,7 +127,7 @@ const isEventCompleted = (ev) => {
   return Boolean(eventDayKey && todayKey && eventDayKey < todayKey);
 };
 
-// ─── Viewport-Aware Live Metric Counter ────────────────────────────────────────
+// ─── Viewport-Aware Live Telemetry Counter ───────────────────────────────────
 
 const Counter = ({ value, label, icon: Icon }) => {
   const target = Math.max(0, Number(value) || 0);
@@ -134,10 +152,7 @@ const Counter = ({ value, label, icon: Icon }) => {
   }, []);
 
   useEffect(() => {
-    if (!hasStarted) return;
-    if (target === 0) {
-      return;
-    }
+    if (!hasStarted || target === 0) return;
     const duration = 900;
     const steps = 30;
     const stepTime = duration / steps;
@@ -156,27 +171,45 @@ const Counter = ({ value, label, icon: Icon }) => {
   return (
     <div
       ref={ref}
-      className="flex flex-col items-center p-6 rounded-2xl bg-white/5 border border-white/10 text-center space-y-2.5 backdrop-blur-sm"
+      className="group p-6 sm:p-7 flex flex-col justify-between gap-4 hover:bg-primary/[0.03] dark:hover:bg-white/[0.03] transition-colors"
     >
-      <div className="p-3 rounded-xl bg-primary/20 text-accent-300 text-2xl">
-        <Icon />
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+          {label}
+        </span>
+        <div className="p-2 rounded-lg bg-primary/10 text-primary dark:text-accent-300 group-hover:bg-primary group-hover:text-white transition-colors">
+          <Icon className="w-4 h-4" />
+        </div>
       </div>
-      <h3 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight">
-        {displayedCount}
-      </h3>
-      <p className="text-xs text-slate-300 font-semibold uppercase tracking-wider">{label}</p>
+      <div className="flex items-baseline gap-2.5">
+        <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tabular-nums tracking-tight">
+          {displayedCount}
+        </h3>
+        <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+          LIVE
+        </span>
+      </div>
     </div>
   );
 };
 
-// ─── Section Heading Helper ───────────────────────────────────────────────────
+// ─── Editorial Section Heading Helper ────────────────────────────────────────
 
-const SectionHeading = ({ eyebrow, title, subtitle }) => (
-  <div className="text-center max-w-2xl mx-auto space-y-3 mb-14">
-    <span className="inline-block px-3.5 py-1 rounded-full bg-primary/10 text-primary dark:text-primary-300 text-xs font-bold uppercase tracking-widest">
-      {eyebrow}
-    </span>
-    <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+const SectionHeading = ({ eyebrow, title, subtitle, align = 'center' }) => (
+  <div
+    className={`space-y-3 mb-12 ${
+      align === 'center' ? 'text-center max-w-2xl mx-auto' : 'max-w-2xl'
+    }`}
+  >
+    <div
+      className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary dark:text-primary-300 text-[11px] font-bold uppercase tracking-widest ${
+        align === 'center' ? 'mx-auto' : ''
+      }`}
+    >
+      <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+      <span>{eyebrow}</span>
+    </div>
+    <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
       {title}
     </h2>
     {subtitle && (
@@ -195,7 +228,13 @@ const Landing = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // 100% live database state (zero fake/dummy fallback data)
+  // Interactive Section Filters
+  const [eventFilter, setEventFilter] = useState('all');
+  const [teamCategoryFilter, setTeamCategoryFilter] = useState('all');
+  const [lightboxImage, setLightboxImage] = useState(null);
+  const [emailCopied, setEmailCopied] = useState(false);
+
+  // 100% live database state
   const [events, setEvents] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
   const [teamBatch, setTeamBatch] = useState('');
@@ -236,10 +275,11 @@ const Landing = () => {
     try {
       const res = await getTeams();
       const batches = res.data?.data || [];
-      const nonEmptyBatch = batches.find((b) => Array.isArray(b.members) && b.members.length > 0) || batches[0];
+      const nonEmptyBatch =
+        batches.find((b) => Array.isArray(b.members) && b.members.length > 0) || batches[0];
       if (nonEmptyBatch) {
         setTeamBatch(nonEmptyBatch.batch || '');
-        setTeamMembers((nonEmptyBatch.members || []).slice(0, 8));
+        setTeamMembers(nonEmptyBatch.members || []);
       } else {
         setTeamBatch('');
         setTeamMembers([]);
@@ -277,7 +317,7 @@ const Landing = () => {
   }, []);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 40);
+    const handleScroll = () => setScrolled(window.scrollY > 36);
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
@@ -299,10 +339,11 @@ const Landing = () => {
         }
         if (teamsRes.status === 'fulfilled') {
           const batches = teamsRes.value.data?.data || [];
-          const nonEmptyBatch = batches.find((b) => Array.isArray(b.members) && b.members.length > 0) || batches[0];
+          const nonEmptyBatch =
+            batches.find((b) => Array.isArray(b.members) && b.members.length > 0) || batches[0];
           if (nonEmptyBatch) {
             setTeamBatch(nonEmptyBatch.batch || '');
-            setTeamMembers((nonEmptyBatch.members || []).slice(0, 8));
+            setTeamMembers(nonEmptyBatch.members || []);
           } else {
             setTeamBatch('');
             setTeamMembers([]);
@@ -327,7 +368,7 @@ const Landing = () => {
     };
   }, []);
 
-  // Real-time Socket.IO listeners so Admin/SuperAdmin edits reflect instantly
+  // Real-time Socket.IO listeners
   useSocketEvent('events:updated', loadEvents);
   useSocketEvent('teams:updated', loadTeams);
   useSocketEvent('gallery:updated', loadGallery);
@@ -356,18 +397,38 @@ const Landing = () => {
     }
   };
 
-  const clubName = site?.clubName || 'Coders Club GPREC';
-  const heroBadge = site?.heroBadge || 'G. Pulla Reddy Engineering College · Official Coding Chapter';
-  const heroTitle = site?.heroTitle || 'Build, Compete &';
-  const heroHighlight = site?.heroHighlight || 'Ship Real Software';
+  const handleCopyEmail = (email) => {
+    if (!email || !navigator.clipboard) return;
+    navigator.clipboard.writeText(email).then(() => {
+      setEmailCopied(true);
+      setTimeout(() => setEmailCopied(false), 2000);
+    });
+  };
+
+  const clubName = site?.clubName || "Coders' Club";
+  const heroBadge =
+    !site?.heroBadge || site.heroBadge === 'G. Pulla Reddy Engineering College · Official Coding Chapter'
+      ? 'Kurnool, Andhra Pradesh · Official Technical Chapter'
+      : site.heroBadge;
+  const heroTitle =
+    !site?.heroTitle || site.heroTitle === 'Build, Compete &'
+      ? 'G. Pulla Reddy Engineering College'
+      : site.heroTitle;
+  const heroHighlight =
+    !site?.heroHighlight || site.heroHighlight === 'Ship Real Software'
+      ? "Coders' Club"
+      : site.heroHighlight;
+  const heroDepartment =
+    !site?.facultyCoordinator || site.facultyCoordinator === 'Department of CSE, GPREC'
+      ? 'Department of ECS'
+      : site.facultyCoordinator;
   const heroSubtitle =
     site?.heroSubtitle ||
-    'Coders Club GPREC connects ambitious student engineers through weekly algorithmic contests, hands-on full-stack bootcamps, campus hackathons, and peer code mentorship.';
+    "Coders' Club (Department of ECS) empowers student engineers through algorithmic contests, full-stack bootcamps, campus hackathons, and collaborative project mentorship.";
   const heroTracks =
     Array.isArray(site?.heroTracks) && site.heroTracks.length > 0
       ? site.heroTracks
       : ['DSA & Competitive Coding', 'Full-Stack Web', 'AI / ML & Cloud', 'Open Source'];
-  const codeSnippetFile = site?.codeSnippetFile || 'coders-club-gprec.ts';
   const aboutEyebrow = site?.aboutEyebrow || 'What We Do';
   const aboutTitle = site?.aboutTitle || 'Built for Student Engineers';
   const aboutSubtitle =
@@ -375,19 +436,39 @@ const Landing = () => {
     'Initiatives designed to bridge the gap between university coursework and production software engineering.';
   const pillars = Array.isArray(site?.pillars) ? site.pillars : DEFAULT_PILLARS;
   const testimonials = Array.isArray(site?.testimonials) ? site.testimonials : [];
-  const campusLocation = site?.campusLocation || 'G. Pulla Reddy Engineering College, Kurnool, Andhra Pradesh 518007';
+  const campusLocation =
+    site?.campusLocation || 'G. Pulla Reddy Engineering College, Kurnool, Andhra Pradesh 518007';
   const contactEmail = site?.email || 'codersclub@gprec.ac.in';
   const ctaTitle = site?.ctaTitle || 'Ready to Level Up Your Engineering Skills?';
   const ctaSubtitle =
     site?.ctaSubtitle ||
     'Create your student account to register for upcoming contests, download event tickets, and track your participation.';
 
-  const featuredEvents = events.slice(0, 3);
-  const nextEvent =
-    events.find((ev) => !isEventCompleted(ev) && ev.status === 'upcoming') ||
-    events.find((ev) => !isEventCompleted(ev)) ||
-    events[0] ||
-    null;
+  const filteredEvents = useMemo(() => {
+    let list = events || [];
+    if (eventFilter === 'upcoming') {
+      list = list.filter((ev) => !isEventCompleted(ev));
+    } else if (eventFilter !== 'all') {
+      list = list.filter((ev) => String(ev.category || '').toLowerCase() === eventFilter);
+    }
+    return list.slice(0, 6);
+  }, [events, eventFilter]);
+
+  const teamCategories = useMemo(() => {
+    const cats = new Set();
+    (teamMembers || []).forEach((m) => {
+      if (m.category) cats.add(m.category);
+    });
+    return ['all', ...Array.from(cats)];
+  }, [teamMembers]);
+
+  const displayedTeamMembers = useMemo(() => {
+    const list =
+      teamCategoryFilter === 'all'
+        ? teamMembers
+        : teamMembers.filter((m) => m.category === teamCategoryFilter);
+    return list.slice(0, 8);
+  }, [teamMembers, teamCategoryFilter]);
 
   const activePopupEvents = useMemo(() => {
     const active = (events || []).filter(
@@ -425,110 +506,116 @@ const Landing = () => {
   ];
 
   return (
-    <div id="home" className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300 overflow-x-hidden">
+    <div
+      id="home"
+      className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300 overflow-x-hidden"
+    >
+      {/* ── 1. Floating Glass Architecture Navbar ──────────────────────────── */}
+      <div className="fixed top-0 left-0 w-full z-50 px-3 sm:px-6 pt-3 sm:pt-4 pointer-events-none">
+        <nav
+          className={`pointer-events-auto max-w-7xl mx-auto rounded-2xl transition-all duration-300 px-4 sm:px-6 ${
+            scrolled
+              ? 'bg-white/95 dark:bg-slate-950/90 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800/80 shadow-lg shadow-slate-900/5 py-3'
+              : 'bg-white/85 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-200/70 dark:border-white/10 shadow-sm py-3.5'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-4">
+            <Link to="/" className="flex items-center gap-3 shrink-0 group">
+              <ClubLogo size="md" alt={`${clubName} Logo`} />
+              <div className="leading-tight">
+                <span className="block font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white">
+                  {clubName}
+                </span>
+                <span className="block text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                  {site?.tagline || 'GPREC · Kurnool'}
+                </span>
+              </div>
+            </Link>
 
-      {/* ── Sticky Navigation ─────────────────────────────────────────────── */}
-      <nav
-        className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
-          scrolled
-            ? 'bg-white/90 dark:bg-slate-950/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 shadow-sm py-3.5'
-            : 'bg-slate-950/30 backdrop-blur-md border-b border-white/10 py-4'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between gap-6">
-          <Link to="/" className="flex items-center gap-3 shrink-0">
-            <ClubLogo size="md" alt={`${clubName} Logo`} />
-            <div className="leading-tight">
-              <span className={`block font-extrabold text-base tracking-tight ${scrolled ? 'text-slate-900 dark:text-white' : 'text-white'}`}>
-                {clubName}
-              </span>
-              <span className={`block text-[10px] font-semibold uppercase tracking-widest ${scrolled ? 'text-slate-500 dark:text-slate-400' : 'text-slate-300'}`}>
-                {site?.tagline || 'GPREC · Kurnool'}
-              </span>
-            </div>
-          </Link>
-
-          {/* Desktop Links */}
-          <div className="hidden md:flex items-center gap-7">
-            {navLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                className={`text-sm font-semibold transition-colors ${
-                  scrolled
-                    ? 'text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-primary-400'
-                    : 'text-slate-200 hover:text-white'
-                }`}
-              >
-                {link.name}
-              </a>
-            ))}
-          </div>
-
-          {/* Right Controls */}
-          <div className="hidden md:flex items-center gap-3">
-            <button
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className={`p-2.5 rounded-xl transition-colors cursor-pointer ${
-                scrolled
-                  ? 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                  : 'bg-white/10 hover:bg-white/20 text-white'
-              }`}
-            >
-              {theme === 'dark' ? <HiSun className="w-4 h-4" /> : <HiMoon className="w-4 h-4" />}
-            </button>
-
-            {user ? (
-              <Link
-                to="/dashboard"
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-semibold text-sm shadow-md shadow-primary/25 hover:opacity-95 transition-all"
-              >
-                Open Dashboard
-              </Link>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                    scrolled
-                      ? 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900'
-                      : 'text-white hover:bg-white/10'
-                  }`}
+            {/* Desktop Nav Pill Links */}
+            <div className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800">
+              {navLinks.map((link) => (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-primary dark:hover:text-primary-300 hover:shadow-sm transition-all"
                 >
-                  Sign In
-                </Link>
-                {site?.registrationOpen !== false && (
-                  <Link
-                    to="/register"
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-semibold text-sm shadow-md shadow-primary/25 hover:opacity-95 transition-all"
-                  >
-                    Join Club
-                  </Link>
-                )}
-              </>
-            )}
-          </div>
+                  {link.name}
+                </a>
+              ))}
+            </div>
 
-          {/* Mobile Menu Button */}
-          <div className="flex items-center gap-2 md:hidden">
-            <button
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className={`p-2 rounded-lg cursor-pointer ${scrolled ? 'text-slate-700 dark:text-white' : 'text-white'}`}
-            >
-              {theme === 'dark' ? <HiSun className="w-5 h-5" /> : <HiMoon className="w-5 h-5" />}
-            </button>
-            <button
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open menu"
-              className={`p-2 rounded-lg cursor-pointer ${scrolled ? 'text-slate-800 dark:text-white' : 'text-white'}`}
-            >
-              <HiBars3 className="w-6 h-6" />
-            </button>
+            {/* Right Controls with Dark / Light Button */}
+            <div className="hidden md:flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-amber-300 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                {theme === 'dark' ? (
+                  <>
+                    <HiSun className="w-4 h-4" />
+                    <span className="hidden lg:inline text-slate-200">Light</span>
+                  </>
+                ) : (
+                  <>
+                    <HiMoon className="w-4 h-4" />
+                    <span className="hidden lg:inline">Dark</span>
+                  </>
+                )}
+              </button>
+
+              {user ? (
+                <Link
+                  to="/dashboard"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-semibold text-xs shadow-md shadow-primary/20 hover:opacity-95 transition-all"
+                >
+                  Open Portal
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors"
+                  >
+                    Sign In
+                  </Link>
+                  {site?.registrationOpen !== false && (
+                    <Link
+                      to="/register"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-semibold text-xs shadow-md shadow-primary/20 hover:opacity-95 transition-all"
+                    >
+                      Join Club
+                    </Link>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Mobile Controls with Dark / Light Button */}
+            <div className="flex items-center gap-1.5 md:hidden">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="p-2 rounded-lg bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-amber-300 border border-slate-200/70 dark:border-slate-800 cursor-pointer"
+              >
+                {theme === 'dark' ? <HiSun className="w-5 h-5" /> : <HiMoon className="w-5 h-5" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open menu"
+                className="p-2 rounded-lg text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-900 cursor-pointer"
+              >
+                <HiBars3 className="w-6 h-6" />
+              </button>
+            </div>
           </div>
-        </div>
-      </nav>
+        </nav>
+      </div>
 
       {/* Mobile Nav Overlay */}
       <AnimatePresence>
@@ -537,12 +624,12 @@ const Landing = () => {
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
-            className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl text-white flex flex-col justify-center items-center gap-6 p-6"
+            className="fixed inset-0 z-50 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl text-slate-900 dark:text-white flex flex-col justify-center items-center gap-6 p-6"
           >
             <button
               onClick={() => setMobileMenuOpen(false)}
               aria-label="Close menu"
-              className="absolute top-6 right-6 p-2 rounded-lg hover:bg-white/10 text-white cursor-pointer"
+              className="absolute top-6 right-6 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-slate-800 dark:text-white cursor-pointer"
             >
               <HiXMark className="w-7 h-7" />
             </button>
@@ -551,7 +638,7 @@ const Landing = () => {
                 key={link.name}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-xl font-bold text-slate-200 hover:text-white transition-colors"
+                className="text-xl font-bold text-slate-700 dark:text-slate-200 hover:text-primary dark:hover:text-white transition-colors"
               >
                 {link.name}
               </a>
@@ -561,16 +648,16 @@ const Landing = () => {
                 <Link
                   to="/dashboard"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-primary to-secondary text-center font-bold"
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-primary to-secondary text-white text-center font-bold shadow-md"
                 >
-                  Open Dashboard
+                  Open Portal
                 </Link>
               ) : (
                 <>
                   <Link
                     to="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full py-3 rounded-xl border border-white/20 text-center font-semibold"
+                    className="w-full py-3 rounded-xl border border-slate-200 dark:border-white/20 text-slate-800 dark:text-white text-center font-semibold"
                   >
                     Sign In
                   </Link>
@@ -578,7 +665,7 @@ const Landing = () => {
                     <Link
                       to="/register"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full py-3 rounded-xl bg-gradient-to-r from-primary to-secondary text-center font-bold"
+                      className="w-full py-3 rounded-xl bg-gradient-to-r from-primary to-secondary text-white text-center font-bold shadow-md"
                     >
                       Join Community
                     </Link>
@@ -590,190 +677,34 @@ const Landing = () => {
         )}
       </AnimatePresence>
 
-      {/* ── 1. Hero Section ───────────────────────────────────────────────── */}
-      <header className="relative pt-32 pb-20 lg:pt-40 lg:pb-28 bg-slate-950 text-white overflow-hidden">
-        <div
-          className="absolute inset-0 opacity-20 pointer-events-none"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(148,163,184,0.15) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.15) 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
+      {/* ── 2. Top Home Slideshow Stage (Landing Pages + Hero One by One) ── */}
+      <header>
+        <LandingBannerCarousel
+          banners={site?.landingBanners || []}
+          events={events}
+          autoPlay={site?.bannerAutoPlay !== false}
+          intervalSeconds={site?.bannerIntervalSeconds ?? 4}
+          animationEffect={site?.bannerAnimationEffect || 'slide'}
+          user={user}
+          hasPopupPosters={activePopupEvents.length > 0}
+          onOpenPoster={() => setDismissedPopupEventIds([])}
+          heroData={{
+            clubName,
+            heroBadge,
+            heroTitle,
+            heroHighlight,
+            heroDepartment,
+            heroSubtitle,
+            heroTracks,
+            stats,
+            registrationOpen: site?.registrationOpen,
           }}
         />
-        <div className="absolute -top-32 -left-32 w-[30rem] h-[30rem] rounded-full bg-primary/25 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-32 -right-32 w-[28rem] h-[28rem] rounded-full bg-accent/20 blur-3xl pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Left Copy */}
-          <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-accent-300"
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              {heroBadge}
-            </motion.div>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.05 }}
-              className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]"
-            >
-              {heroTitle}{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent-300 via-primary-300 to-secondary-300">
-                {heroHighlight}
-              </span>
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed"
-            >
-              {heroSubtitle}
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.15 }}
-              className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2"
-            >
-              <Link
-                to={user ? '/dashboard' : site?.registrationOpen === false ? '/login' : '/register'}
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-bold text-sm shadow-lg shadow-primary/30 hover:opacity-95 transition-all"
-              >
-                {user ? 'Go to Dashboard' : 'Join Our Community'} <HiArrowRight className="w-4 h-4" />
-              </Link>
-              <a
-                href="#events"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-sm transition-all"
-              >
-                Explore Events
-              </a>
-            </motion.div>
-
-            {/* Focus Tracks */}
-            <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs font-semibold text-slate-400">
-              {heroTracks.map((track) => (
-                <span key={track}>• {track}</span>
-              ))}
-            </div>
-          </div>
-
-          {/* Right Live Portal Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.15 }}
-            className="lg:col-span-5"
-          >
-            <div className="rounded-2xl bg-slate-900/90 border border-slate-800 shadow-2xl overflow-hidden backdrop-blur-xl">
-              <div className="flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800">
-                <div className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-full bg-rose-500/80" />
-                  <span className="w-3 h-3 rounded-full bg-amber-400/80" />
-                  <span className="w-3 h-3 rounded-full bg-emerald-400/80" />
-                </div>
-                <span className="text-[11px] font-mono text-slate-400">{codeSnippetFile}</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
-                  LIVE
-                </span>
-              </div>
-
-              <div className="p-5 font-mono text-xs leading-relaxed text-slate-300 space-y-1 border-b border-slate-800/80">
-                <p><span className="text-primary-300">const</span> <span className="text-accent-300">club</span> = {'{'}</p>
-                <p className="pl-4">name: <span className="text-emerald-300">&apos;{clubName}&apos;</span>,</p>
-                <p className="pl-4">members: <span className="text-amber-300">{stats.activeMembers}</span>,</p>
-                <p className="pl-4">eventsHosted: <span className="text-amber-300">{stats.totalEvents}</span>,</p>
-                <p className="pl-4">registrationsOpen: <span className="text-amber-300">{String(site?.registrationOpen !== false)}</span></p>
-                <p>{'};'}</p>
-              </div>
-
-              {/* Next Live Database Event */}
-              <div className="p-5 bg-slate-950/60 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Next Featured Event
-                  </span>
-                  {nextEvent && (
-                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-primary/20 text-primary-300 capitalize">
-                      {nextEvent.category}
-                    </span>
-                  )}
-                </div>
-
-                {nextEvent ? (
-                  <>
-                    <div>
-                      <h3 className="font-bold text-white text-base">{nextEvent.name}</h3>
-                      <p className="text-xs text-slate-400 mt-1 flex flex-wrap gap-3">
-                        <span>{formatRealDate(nextEvent.date)}</span>
-                        {nextEvent.venue && (
-                          <>
-                            <span>•</span>
-                            <span>{nextEvent.venue}</span>
-                          </>
-                        )}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <Link
-                        to={user ? `/dashboard/events/${nextEvent._id}` : '/login'}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-accent-300 hover:text-white transition-colors"
-                      >
-                        {nextEvent.status === 'upcoming' ? 'Reserve your seat' : 'View event details'} <HiArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                      {activePopupEvents.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setDismissedPopupEventIds([])}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary-300 hover:text-white transition-colors cursor-pointer"
-                        >
-                          <HiPhoto className="w-3.5 h-3.5" />
-                          View Poster
-                        </button>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <div>
-                    <h3 className="font-bold text-white text-sm">Upcoming Schedule In Preparation</h3>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Sign in to check club announcements and event updates in real time.
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </motion.div>
-        </div>
-
-        <a
-          href="#about"
-          aria-label="Scroll to What We Do"
-          className="hidden md:flex absolute bottom-6 left-1/2 -translate-x-1/2 text-slate-500 hover:text-slate-300 transition-colors animate-bounce"
-        >
-          <HiChevronDown className="w-6 h-6" />
-        </a>
       </header>
 
-      {/* ── Animated Event Posters & Banners Showcase (Admin Controlled) ──── */}
-      <LandingBannerCarousel
-        banners={site?.landingBanners || []}
-        autoPlay={site?.bannerAutoPlay !== false}
-        intervalSeconds={site?.bannerIntervalSeconds ?? 4}
-        animationEffect={site?.bannerAnimationEffect || 'slide'}
-        user={user}
-      />
-
-      {/* ── 2. What We Do ─────────────────────────────────────────────────── */}
+      {/* ── 3. What We Do: Balanced 3-Column Feature Grid ─────────────────── */}
       {pillars.length > 0 && (
-        <section id="about" className="py-24 max-w-7xl mx-auto px-6">
+        <section id="about" className="pt-4 pb-16 sm:pt-6 sm:pb-20 max-w-7xl mx-auto px-6 scroll-mt-24">
           <SectionHeading
             eyebrow={aboutEyebrow}
             title={aboutTitle}
@@ -783,20 +714,37 @@ const Landing = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {pillars.map((item, idx) => {
               const Icon = PILLAR_ICONS[item.iconKey] || HiCodeBracket;
+
               return (
                 <motion.div
                   key={item._id || `${item.title}-${idx}`}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.4, delay: idx * 0.05 }}
-                  className="p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all"
+                  className="group relative h-full p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-6 overflow-hidden"
                 >
-                  <div className={`w-12 h-12 rounded-xl ${item.tone || 'bg-primary/10 text-primary'} flex items-center justify-center text-2xl mb-5`}>
-                    <Icon />
+                  <div className="flex items-start justify-between gap-4">
+                    <div
+                      className={`w-12 h-12 rounded-xl ${
+                        item.tone || 'bg-primary/10 text-primary'
+                      } flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition-transform`}
+                    >
+                      <Icon />
+                    </div>
+                    <span className="font-mono text-xs font-bold text-slate-300 dark:text-slate-700 group-hover:text-primary/70 transition-colors">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">{item.title}</h3>
-                  <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">{item.desc}</p>
+
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2 group-hover:text-primary dark:group-hover:text-primary-300 transition-colors">
+                      {item.title}
+                    </h3>
+                    <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </div>
                 </motion.div>
               );
             })}
@@ -804,137 +752,222 @@ const Landing = () => {
         </section>
       )}
 
-      {/* ── 3. Live Impact Stats (from MongoDB) ───────────────────────────── */}
-      <section id="stats" className="py-20 bg-gradient-to-br from-slate-900 via-primary-950 to-slate-950 text-white">
-        <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 lg:grid-cols-4 gap-6">
-          <Counter value={stats.activeMembers} label="Active Members" icon={HiUsers} />
-          <Counter value={stats.totalEvents} label="Events Published" icon={HiCalendarDays} />
-          <Counter value={stats.totalRegistrations} label="Event Registrations" icon={HiTrophy} />
-          <Counter value={stats.totalGallery} label="Gallery Highlights" icon={HiPhoto} />
+      {/* ── 4. Impact Telemetry Strip (from MongoDB) ───────────────────────── */}
+      <section
+        id="stats"
+        className="bg-white dark:bg-slate-900/80 border-y border-slate-200/90 dark:border-slate-800 relative overflow-hidden"
+      >
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/[0.04] via-secondary/[0.03] to-accent/[0.04] dark:from-primary/10 dark:via-transparent dark:to-accent/10 pointer-events-none" />
+        <div className="max-w-7xl mx-auto px-6 relative z-10">
+          <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/90 dark:divide-slate-800">
+            <Counter value={stats.activeMembers} label="Active Members" icon={HiUsers} />
+            <Counter value={stats.totalEvents} label="Events Published" icon={HiCalendarDays} />
+            <Counter value={stats.totalRegistrations} label="Registrations" icon={HiTrophy} />
+            <Counter value={stats.totalGallery} label="Gallery Highlights" icon={HiPhoto} />
+          </div>
         </div>
       </section>
 
-      {/* ── 4. Live Club Events ───────────────────────────────────────────── */}
+      {/* ── 5. Live Club Events Showcase + Interactive Filters ────────────── */}
       <section id="events" className="py-24 max-w-7xl mx-auto px-6">
-        <SectionHeading
-          eyebrow="Events &amp; Workshops"
-          title="Upcoming &amp; Recent Events"
-          subtitle="Register directly from the portal to receive an instant digital ticket pass and attendance tracking."
-        />
+        <div className="mb-12">
+          <SectionHeading
+            eyebrow="Events & Workshops"
+            title="Upcoming & Recent Events"
+            subtitle="Register directly from the portal for instant digital tickets, venue updates, and verified certificates."
+          />
+
+          {/* Interactive Category Filter Pills */}
+          <div className="flex flex-wrap justify-center gap-2 -mt-4">
+            {[
+              { id: 'all', label: 'All Events' },
+              { id: 'upcoming', label: 'Upcoming' },
+              { id: 'workshop', label: 'Workshops' },
+              { id: 'hackathon', label: 'Hackathons' },
+              { id: 'competition', label: 'Competitions' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setEventFilter(tab.id)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  eventFilter === tab.id
+                    ? 'bg-primary text-white shadow-md shadow-primary/25'
+                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-primary/40 hover:text-primary'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {loading ? (
           <div className="text-center py-12 text-slate-400 text-sm">Loading events...</div>
-        ) : featuredEvents.length === 0 ? (
+        ) : filteredEvents.length === 0 ? (
           <div className="text-center py-16 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
             <HiCalendarDays className="w-10 h-10 mx-auto text-slate-400 mb-3" />
-            <p className="font-semibold text-slate-700 dark:text-slate-200">No events published yet</p>
-            <p className="text-xs text-slate-500 mt-1">Events created by club administrators appear here automatically in real time.</p>
+            <p className="font-semibold text-slate-700 dark:text-slate-200">
+              No events match this filter
+            </p>
+            <p className="text-xs text-slate-500 mt-1">
+              Events created by club administrators appear here automatically in real time.
+            </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
-            {featuredEvents.map((evt) => (
-              <div
-                key={evt._id}
-                className="rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
-              >
-                <div className="h-48 relative bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                  {evt.banner ? (
-                    <img
-                      src={evt.banner}
-                      alt={evt.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-secondary/20 text-primary">
-                      <HiCalendarDays className="w-12 h-12" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+            {filteredEvents.map((evt) => {
+              const completed = isEventCompleted(evt);
+              return (
+                <div
+                  key={evt._id}
+                  className="group rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 transition-all flex flex-col justify-between"
+                >
+                  <div className="h-48 relative bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    {evt.banner ? (
+                      <img
+                        src={evt.banner}
+                        alt={evt.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary">
+                        <HiCalendarDays className="w-12 h-12" />
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/65 via-transparent to-transparent" />
+                    <div className="absolute top-3 left-3 flex items-center gap-2">
+                      <span className="px-2.5 py-1 rounded-lg bg-white/95 dark:bg-slate-950/80 backdrop-blur-md text-slate-900 dark:text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                        {evt.category}
+                      </span>
+                      <span
+                        className={`px-2.5 py-1 rounded-lg backdrop-blur-md text-[10px] font-bold uppercase tracking-wider shadow-sm ${
+                          completed
+                            ? 'bg-slate-700/85 text-white'
+                            : 'bg-emerald-500 text-white'
+                        }`}
+                      >
+                        {completed ? 'Completed' : 'Open'}
+                      </span>
                     </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
-                  <div className="absolute top-3 left-3 flex gap-2">
-                    <span className="px-2.5 py-1 rounded-lg bg-slate-950/75 backdrop-blur-md text-white text-[11px] font-bold uppercase tracking-wider">
-                      {evt.category}
+                    <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-white/95 text-slate-900 text-xs font-bold shadow-sm">
+                      {evt.registrationFee > 0 ? `₹${evt.registrationFee}` : 'Free'}
                     </span>
                   </div>
-                  <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-white/90 text-slate-900 text-xs font-bold">
-                    {evt.registrationFee > 0 ? `₹${evt.registrationFee}` : 'Free'}
-                  </span>
-                </div>
 
-                <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
-                  <div className="space-y-2">
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug">
-                      {evt.name}
-                    </h3>
-                    <p className="text-slate-600 dark:text-slate-400 text-sm line-clamp-3 leading-relaxed">
-                      {evt.description}
-                    </p>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-200/60 dark:border-slate-800">
-                      <span className="inline-flex items-center gap-1.5">
-                        <HiCalendarDays className="w-4 h-4 text-primary" />
-                        {formatRealDate(evt.date)}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <HiMapPin className="w-4 h-4 text-secondary" />
-                        {evt.venue}
-                      </span>
+                  <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug group-hover:text-primary transition-colors">
+                        {evt.name}
+                      </h3>
+                      <p className="text-slate-600 dark:text-slate-400 text-sm line-clamp-3 leading-relaxed">
+                        {evt.description}
+                      </p>
                     </div>
 
-                    <Link
-                      to={user ? `/dashboard/events/${evt._id}` : '/login'}
-                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-slate-100 hover:bg-primary text-slate-800 hover:text-white dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-primary font-semibold text-sm transition-colors"
-                    >
-                      View Details &amp; Register <HiArrowRight className="w-4 h-4" />
-                    </Link>
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-200/70 dark:border-slate-800">
+                        <span className="inline-flex items-center gap-1.5">
+                          <HiCalendarDays className="w-4 h-4 text-primary" />
+                          {formatRealDate(evt.date)}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <HiMapPin className="w-4 h-4 text-secondary" />
+                          {evt.venue}
+                        </span>
+                      </div>
+
+                      <Link
+                        to={user ? `/dashboard/events/${evt._id}` : '/login'}
+                        className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-slate-100 hover:bg-primary text-slate-800 hover:text-white dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-primary font-semibold text-sm transition-colors"
+                      >
+                        View Details &amp; Register <HiArrowRight className="w-4 h-4" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
 
-      {/* ── 5. Core Team (from MongoDB) ───────────────────────────────────── */}
-      <section id="team" className="py-24 bg-slate-100/80 dark:bg-slate-900/40 border-y border-slate-200/60 dark:border-slate-800/80">
+      {/* ── 6. Core Team with Domain Category Tabs (from MongoDB) ─────────── */}
+      <section
+        id="team"
+        className="py-24 bg-slate-100/70 dark:bg-slate-900/40 border-y border-slate-200/80 dark:border-slate-800/80"
+      >
         <div className="max-w-7xl mx-auto px-6">
-          <SectionHeading
-            eyebrow={teamBatch ? `Batch ${teamBatch} Leadership` : 'Club Leadership'}
-            title="Meet the Core Team"
-            subtitle="Student coordinators, engineering leads, and organizers steering Coders Club GPREC."
-          />
+          <div className="mb-12">
+            <SectionHeading
+              eyebrow={teamBatch ? `Batch ${teamBatch} Leadership` : 'Club Leadership'}
+              title="Meet the Core Team"
+              subtitle="Student coordinators, engineering leads, and organizers steering Coders Club GPREC."
+            />
 
-          {teamMembers.length === 0 ? (
+            {teamCategories.length > 1 && (
+              <div className="flex flex-wrap justify-center gap-2 -mt-4">
+                {teamCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setTeamCategoryFilter(cat)}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize transition-all cursor-pointer ${
+                      teamCategoryFilter === cat
+                        ? 'bg-primary text-white shadow-md shadow-primary/25'
+                        : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-primary/40 hover:text-primary'
+                    }`}
+                  >
+                    {cat === 'all' ? 'All Teams' : cat}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {displayedTeamMembers.length === 0 ? (
             <div className="text-center py-14 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
               <HiUserGroup className="w-10 h-10 mx-auto text-slate-400 mb-3" />
-              <p className="font-semibold text-slate-700 dark:text-slate-200">No team batch members published yet</p>
-              <p className="text-xs text-slate-500 mt-1">Once core team rosters are added, members appear here automatically.</p>
+              <p className="font-semibold text-slate-700 dark:text-slate-200">
+                No team batch members published yet
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
+                Once core team rosters are added, members appear here automatically.
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {teamMembers.map((member, idx) => (
+              {displayedTeamMembers.map((member, idx) => (
                 <div
                   key={member._id || idx}
-                  className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm text-center space-y-4 flex flex-col justify-between"
+                  className="group p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 transition-all text-center space-y-4 flex flex-col justify-between"
                 >
                   <div className="space-y-3">
                     <div className="flex justify-center">
-                      <Avatar name={member.name} src={member.photo} size="lg" className="ring-4 ring-primary/10" />
+                      <Avatar
+                        name={member.name}
+                        src={member.photo}
+                        size="lg"
+                        className="ring-4 ring-primary/10 group-hover:ring-primary/30 transition-all"
+                      />
                     </div>
                     <div>
-                      <h3 className="font-bold text-slate-900 dark:text-white text-base">{member.name}</h3>
+                      <h3 className="font-bold text-slate-900 dark:text-white text-base">
+                        {member.name}
+                      </h3>
                       <p className="text-xs font-bold text-primary dark:text-primary-400 mt-0.5">
                         {member.role || member.position}
                       </p>
                       {(member.category || member.department) && (
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                           {[member.category, member.department].filter(Boolean).join(' · ')}
                         </p>
                       )}
                     </div>
                     {member.intro && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{member.intro}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                        {member.intro}
+                      </p>
                     )}
                     {member.skills?.length > 0 && (
                       <div className="flex flex-wrap justify-center gap-1.5 pt-1">
@@ -953,12 +986,24 @@ const Landing = () => {
                   {(member.github || member.linkedIn) && (
                     <div className="flex justify-center gap-4 text-slate-400 pt-3 border-t border-slate-200/60 dark:border-slate-800">
                       {member.github && (
-                        <a href={member.github} target="_blank" rel="noreferrer" aria-label={`${member.name} GitHub`} className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                        <a
+                          href={member.github}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`${member.name} GitHub`}
+                          className="hover:text-slate-900 dark:hover:text-white transition-colors"
+                        >
                           <SiGithub className="w-4 h-4" />
                         </a>
                       )}
                       {member.linkedIn && (
-                        <a href={member.linkedIn} target="_blank" rel="noreferrer" aria-label={`${member.name} LinkedIn`} className="hover:text-secondary transition-colors">
+                        <a
+                          href={member.linkedIn}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`${member.name} LinkedIn`}
+                          className="hover:text-secondary transition-colors"
+                        >
                           <SiLinkedin className="w-4 h-4" />
                         </a>
                       )}
@@ -980,50 +1025,69 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* ── 6. Club Gallery (from MongoDB) ────────────────────────────────── */}
+      {/* ── 7. Editorial Bento Gallery with Lightbox (from MongoDB) ───────── */}
       <section id="gallery" className="py-24 max-w-7xl mx-auto px-6">
         <SectionHeading
           eyebrow="Highlights"
           title="Moments from Campus"
-          subtitle="Snapshots from coding competitions, workshops, and campus hackathons."
+          subtitle="Click any snapshot from our coding competitions, workshops, and campus hackathons to expand."
         />
 
         {galleryItems.length === 0 ? (
           <div className="text-center py-14 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
             <HiPhoto className="w-10 h-10 mx-auto text-slate-400 mb-3" />
-            <p className="font-semibold text-slate-700 dark:text-slate-200">No gallery photos uploaded yet</p>
-            <p className="text-xs text-slate-500 mt-1">Photos uploaded by club members and admins appear here immediately.</p>
+            <p className="font-semibold text-slate-700 dark:text-slate-200">
+              No gallery photos uploaded yet
+            </p>
+            <p className="text-xs text-slate-500 mt-1">
+              Photos uploaded by club members and admins appear here immediately.
+            </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {galleryItems.map((item) => (
-              <div
-                key={item._id}
-                className="group relative h-60 rounded-2xl overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-800 shadow-sm"
-              >
-                <img
-                  src={item.url}
-                  alt={item.caption}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent flex flex-col justify-end p-5">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-accent-300">
-                    {String(item.category || 'club_activities').replace(/_/g, ' ')}
-                  </span>
-                  <p className="text-sm font-bold text-white mt-0.5">{item.caption}</p>
-                  {item.createdAt && (
-                    <p className="text-[10px] text-slate-300 mt-0.5">{formatRealDate(item.createdAt)}</p>
-                  )}
-                </div>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {galleryItems.map((item, idx) => {
+              const spanClass =
+                galleryItems.length >= 4 && idx === 0
+                  ? 'sm:col-span-2 lg:col-span-2 h-72'
+                  : 'h-72';
+              return (
+                <button
+                  key={item._id}
+                  type="button"
+                  onClick={() => setLightboxImage(item)}
+                  className={`${spanClass} group relative rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-800 shadow-sm text-left cursor-pointer`}
+                >
+                  <img
+                    src={item.url}
+                    alt={item.caption}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute top-3 right-3 p-2 rounded-lg bg-white/90 dark:bg-slate-950/75 text-slate-800 dark:text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-sm">
+                    <HiArrowsPointingOut className="w-4 h-4" />
+                  </div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/15 to-transparent flex flex-col justify-end p-5">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-accent-200">
+                      {String(item.category || 'club_activities').replace(/_/g, ' ')}
+                    </span>
+                    <p className="text-sm font-bold text-white mt-0.5 line-clamp-1">
+                      {item.caption}
+                    </p>
+                    {item.createdAt && (
+                      <p className="text-[10px] text-slate-200 mt-0.5">
+                        {formatRealDate(item.createdAt)}
+                      </p>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
       </section>
 
-      {/* ── 7. Testimonials (from Admin/SuperAdmin Portal Content) ─────────── */}
+      {/* ── 8. Testimonials (from Admin/SuperAdmin Portal Content) ─────────── */}
       {testimonials.length > 0 && (
-        <section className="py-24 bg-slate-100/80 dark:bg-slate-900/40 border-t border-slate-200/60 dark:border-slate-800/80">
+        <section className="py-24 bg-slate-100/70 dark:bg-slate-900/40 border-t border-slate-200/80 dark:border-slate-800/80">
           <div className="max-w-7xl mx-auto px-6">
             <SectionHeading
               eyebrow={site?.testimonialsEyebrow || 'Community Voices'}
@@ -1034,14 +1098,16 @@ const Landing = () => {
               {testimonials.map((t, idx) => (
                 <div
                   key={t._id || `${t.author}-${idx}`}
-                  className="p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-6"
+                  className="p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-6"
                 >
                   <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
                     &ldquo;{t.quote}&rdquo;
                   </p>
-                  <div className="pt-4 border-t border-slate-200/60 dark:border-slate-800">
+                  <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800">
                     <p className="font-bold text-slate-900 dark:text-white text-sm">{t.author}</p>
-                    {t.meta && <p className="text-xs text-slate-500 dark:text-slate-400">{t.meta}</p>}
+                    {t.meta && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{t.meta}</p>
+                    )}
                   </div>
                 </div>
               ))}
@@ -1050,7 +1116,7 @@ const Landing = () => {
         </section>
       )}
 
-      {/* ── 8. Contact Section ────────────────────────────────────────────── */}
+      {/* ── 9. Contact Section ────────────────────────────────────────────── */}
       <section id="contact" className="py-24 max-w-7xl mx-auto px-6">
         <SectionHeading
           eyebrow="Get in Touch"
@@ -1059,45 +1125,89 @@ const Landing = () => {
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-5 p-8 rounded-2xl bg-slate-900 text-white space-y-6 flex flex-col justify-between">
-            <div className="space-y-6">
+          <div className="lg:col-span-5 p-8 rounded-2xl bg-gradient-to-br from-primary-50 via-white to-secondary-50 dark:from-slate-900 dark:via-slate-950 dark:to-slate-900 text-slate-900 dark:text-white border border-primary/15 dark:border-slate-800 shadow-sm space-y-6 flex flex-col justify-between relative overflow-hidden">
+            <div className="space-y-6 relative z-10">
               <div>
-                <h3 className="text-xl font-bold">{site?.college || 'GPREC Coding Community'}</h3>
-                <p className="text-sm text-slate-400 mt-1">
+                <span className="text-[11px] font-bold uppercase tracking-widest text-primary dark:text-accent-300">
+                  Direct Channel
+                </span>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1">
+                  {site?.college || 'GPREC Coding Community'}
+                </h3>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
                   Open to students across all engineering branches.
                 </p>
               </div>
 
-              <div className="space-y-4 text-sm text-slate-300">
+              <div className="space-y-4 text-sm text-slate-700 dark:text-slate-300">
                 <div className="flex items-start gap-3">
-                  <HiMapPin className="w-5 h-5 text-accent-300 shrink-0 mt-0.5" />
+                  <HiMapPin className="w-5 h-5 text-primary dark:text-accent-300 shrink-0 mt-0.5" />
                   <span>{campusLocation}</span>
                 </div>
                 {contactEmail && (
-                  <div className="flex items-center gap-3">
-                    <HiEnvelope className="w-5 h-5 text-accent-300 shrink-0" />
-                    <a href={`mailto:${contactEmail}`} className="hover:text-white transition-colors">
-                      {contactEmail}
-                    </a>
+                  <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-sm">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <HiEnvelope className="w-4 h-4 text-secondary dark:text-accent-300 shrink-0" />
+                      <a
+                        href={`mailto:${contactEmail}`}
+                        className="truncate text-slate-800 dark:text-slate-200 hover:text-primary dark:hover:text-white transition-colors text-xs sm:text-sm font-medium"
+                      >
+                        {contactEmail}
+                      </a>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyEmail(contactEmail)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 hover:bg-primary/10 dark:hover:bg-white/20 text-[11px] font-semibold text-slate-700 dark:text-white hover:text-primary shrink-0 cursor-pointer transition-colors"
+                    >
+                      {emailCopied ? (
+                        <>
+                          <HiCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />{' '}
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <HiClipboardDocument className="w-3.5 h-3.5" /> Copy
+                        </>
+                      )}
+                    </button>
                   </div>
                 )}
               </div>
             </div>
 
             {(site?.github || site?.linkedIn || site?.instagram) && (
-              <div className="pt-6 border-t border-slate-800 flex items-center gap-4 text-xl text-slate-400">
+              <div className="pt-6 border-t border-slate-200/80 dark:border-slate-800 flex items-center gap-4 text-xl text-slate-500 dark:text-slate-400 relative z-10">
                 {site.github && (
-                  <a href={site.github} target="_blank" rel="noreferrer" aria-label="GitHub" className="hover:text-white transition-colors">
+                  <a
+                    href={site.github}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="GitHub"
+                    className="hover:text-slate-900 dark:hover:text-white transition-colors"
+                  >
                     <SiGithub />
                   </a>
                 )}
                 {site.linkedIn && (
-                  <a href={site.linkedIn} target="_blank" rel="noreferrer" aria-label="LinkedIn" className="hover:text-white transition-colors">
+                  <a
+                    href={site.linkedIn}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="LinkedIn"
+                    className="hover:text-secondary dark:hover:text-white transition-colors"
+                  >
                     <SiLinkedin />
                   </a>
                 )}
                 {site.instagram && (
-                  <a href={site.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className="hover:text-white transition-colors">
+                  <a
+                    href={site.instagram}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Instagram"
+                    className="hover:text-rose-500 dark:hover:text-white transition-colors"
+                  >
                     <SiInstagram />
                   </a>
                 )}
@@ -1105,7 +1215,7 @@ const Landing = () => {
             )}
           </div>
 
-          <div className="lg:col-span-7 p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div className="lg:col-span-7 p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm">
             {contactSuccess ? (
               <div className="py-12 text-center space-y-3">
                 <HiCheckCircle className="w-12 h-12 text-emerald-500 mx-auto" />
@@ -1129,48 +1239,56 @@ const Landing = () => {
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-500 mb-1.5">Your Name</label>
+                    <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                      Your Name
+                    </label>
                     <input
                       type="text"
                       required
                       value={contactForm.name}
                       onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
                       placeholder="Full Name"
-                      className="w-full py-2.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+                      className="w-full py-2.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/50 text-sm text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-500 mb-1.5">Email Address</label>
+                    <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                      Email Address
+                    </label>
                     <input
                       type="email"
                       required
                       value={contactForm.email}
                       onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
                       placeholder="student@gprec.ac.in"
-                      className="w-full py-2.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+                      className="w-full py-2.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/50 text-sm text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1.5">Subject</label>
+                  <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                    Subject
+                  </label>
                   <input
                     type="text"
                     required
                     value={contactForm.subject}
                     onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
                     placeholder="Workshop inquiry or collaboration"
-                    className="w-full py-2.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+                    className="w-full py-2.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/50 text-sm text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1.5">Message</label>
+                  <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                    Message
+                  </label>
                   <textarea
                     rows={4}
                     required
                     value={contactForm.message}
                     onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
                     placeholder="Write your message here..."
-                    className="w-full py-2.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/50 text-sm resize-none"
+                    className="w-full py-2.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/50 text-sm text-slate-900 dark:text-white resize-none"
                   />
                 </div>
                 <button
@@ -1187,26 +1305,37 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* ── 9. Bottom CTA ─────────────────────────────────────────────────── */}
-      <section className="py-20 bg-gradient-to-r from-primary via-secondary to-accent text-white">
-        <div className="max-w-4xl mx-auto px-6 text-center space-y-6">
-          <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">
+      {/* ── 10. Architectural Bottom CTA ──────────────────────────────────── */}
+      <section className="py-24 bg-gradient-to-br from-primary-50 via-white to-accent-50 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 text-slate-900 dark:text-white relative overflow-hidden border-t border-slate-200 dark:border-slate-800">
+        <div
+          className="absolute inset-0 opacity-50 dark:opacity-20 pointer-events-none"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(124,58,237,0.12) 1px, transparent 1px)',
+            backgroundSize: '26px 26px',
+          }}
+        />
+        <div className="max-w-4xl mx-auto px-6 text-center space-y-6 relative z-10">
+          <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             {ctaTitle}
           </h2>
-          <p className="text-slate-100 max-w-xl mx-auto text-sm md:text-base">
+          <p className="text-slate-600 dark:text-slate-300 max-w-xl mx-auto text-sm md:text-base leading-relaxed">
             {ctaSubtitle}
           </p>
-          <div className="flex flex-wrap justify-center gap-4">
+          <div className="flex flex-wrap justify-center gap-4 pt-2">
             <Link
               to={user ? '/dashboard' : site?.registrationOpen === false ? '/login' : '/register'}
-              className="px-8 py-3.5 rounded-xl bg-white text-slate-900 font-bold text-sm shadow-xl hover:bg-slate-100 transition-colors"
+              className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-primary via-secondary to-accent text-white font-bold text-sm shadow-xl shadow-primary/25 hover:opacity-95 transition-all"
             >
-              {user ? 'Open Dashboard' : site?.registrationOpen === false ? 'Sign In' : 'Create Student Account'}
+              {user
+                ? 'Open Dashboard'
+                : site?.registrationOpen === false
+                ? 'Sign In'
+                : 'Create Student Account'}
             </Link>
             {!user && site?.registrationOpen !== false && (
               <Link
                 to="/login"
-                className="px-8 py-3.5 rounded-xl border border-white/30 text-white font-bold text-sm hover:bg-white/10 transition-colors"
+                className="px-8 py-3.5 rounded-xl border border-slate-200 dark:border-white/20 bg-white dark:bg-white/5 text-slate-800 dark:text-white font-bold text-sm hover:border-primary/40 hover:text-primary dark:hover:bg-white/10 shadow-sm transition-colors"
               >
                 Sign In
               </Link>
@@ -1215,7 +1344,55 @@ const Landing = () => {
         </div>
       </section>
 
-      <Footer settings={site} />
+      <Footer settings={site} lightOnly={theme !== 'dark'} />
+
+      {/* Gallery Lightbox Modal */}
+      <AnimatePresence>
+        {lightboxImage && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLightboxImage(null)}
+            className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-4xl w-full rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl"
+            >
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                aria-label="Close preview"
+                className="absolute top-3 right-3 z-10 p-2 rounded-xl bg-white/90 dark:bg-slate-950/80 text-slate-800 dark:text-white hover:bg-white dark:hover:bg-slate-800 shadow-sm cursor-pointer"
+              >
+                <HiXMark className="w-5 h-5" />
+              </button>
+              <img
+                src={lightboxImage.url}
+                alt={lightboxImage.caption}
+                className="w-full max-h-[75vh] object-contain bg-slate-100 dark:bg-black"
+              />
+              <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2 text-slate-900 dark:text-white border-t border-slate-200 dark:border-slate-800">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-primary dark:text-accent-300">
+                    {String(lightboxImage.category || 'club_activities').replace(/_/g, ' ')}
+                  </span>
+                  <p className="font-bold text-sm sm:text-base">{lightboxImage.caption}</p>
+                </div>
+                {lightboxImage.createdAt && (
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {formatRealDate(lightboxImage.createdAt)}
+                  </span>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <EventPosterPopup
         events={visiblePopupEvents}

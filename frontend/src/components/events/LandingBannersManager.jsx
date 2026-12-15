@@ -289,10 +289,10 @@ const LandingBannersManager = ({ form, onFieldChange, onBannersChange }) => {
             </div>
             <div>
               <h3 className="font-bold text-slate-800 dark:text-white text-base">
-                Landing Event Posters &amp; Banners ({banners.length})
+                Landing Pages &amp; Event Banners ({banners.length})
               </h3>
               <p className="text-xs text-slate-500">
-                Upload posters/banners or import from events, arrange their order, and click &ldquo;Save &amp; Publish Live&rdquo;.
+                Upload new landing page slides/banners or import from events, arrange their order, and publish live to the Home page.
               </p>
             </div>
           </div>
@@ -320,7 +320,7 @@ const LandingBannersManager = ({ form, onFieldChange, onBannersChange }) => {
               onClick={() => fileInputRef.current?.click()}
             >
               <HiArrowUpTray className="w-4 h-4 mr-1.5" />
-              {uploading ? 'Uploading...' : 'Upload Poster / Banner'}
+              {uploading ? 'Uploading...' : 'Upload Landing Page / Banner'}
             </Button>
             <Button type="button" variant="outline" size="sm" onClick={handleAddBlankSlide}>
               <HiPlus className="w-4 h-4 mr-1" /> Add Image URL

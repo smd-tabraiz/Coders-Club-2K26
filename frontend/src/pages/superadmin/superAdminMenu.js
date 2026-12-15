@@ -1,7 +1,7 @@
 import {
   HiHome, HiCalendarDays, HiUserGroup, HiPhoto, HiUser,
   HiChartBar, HiUsers, HiAcademicCap, HiCog6Tooth, HiBell,
-  HiClipboardDocumentList, HiPlusCircle, HiUserPlus, HiEnvelope, HiBuildingOffice2,
+  HiClipboardDocumentList, HiPlusCircle, HiUserPlus, HiEnvelope, HiBuildingOffice2, HiSparkles,
 } from 'react-icons/hi2';
 
 export const SUPERADMIN_ROLE_CONFIG = {
@@ -25,6 +25,7 @@ export const SUPERADMIN_MENU = [
   { name: 'Venue Allocation',        path: '/dashboard/admin/venue-allocation', icon: HiBuildingOffice2 },
   { name: 'Teams',                   path: '/dashboard/teams',                  icon: HiUserGroup },
   { name: 'Gallery',                 path: '/dashboard/gallery',                icon: HiPhoto },
+  { name: 'Landing Pages',           path: '/dashboard/admin/landing-pages',    icon: HiSparkles },
   { label: 'REPORTS' },
   { name: 'Analytics',               path: '/dashboard/analytics',              icon: HiChartBar },
   { name: 'Send Notification',       path: '/dashboard/admin/notifications',    icon: HiBell },

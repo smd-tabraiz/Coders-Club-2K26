@@ -81,7 +81,7 @@ const SettingSchema = new mongoose.Schema(
     },
     clubName: {
       type: String,
-      default: 'Coders Club GPREC',
+      default: "Coders' Club GPREC",
       trim: true,
     },
     shortCode: {
@@ -116,7 +116,7 @@ const SettingSchema = new mongoose.Schema(
     },
     facultyCoordinator: {
       type: String,
-      default: 'Department of CSE, GPREC',
+      default: 'Department of ECS, GPREC',
       trim: true,
     },
     footerDescription: {
@@ -151,17 +151,17 @@ const SettingSchema = new mongoose.Schema(
     },
     heroBadge: {
       type: String,
-      default: 'G. Pulla Reddy Engineering College · Official Coding Chapter',
+      default: 'Kurnool, Andhra Pradesh · Official Student Coding Chapter',
       trim: true,
     },
     heroTitle: {
       type: String,
-      default: 'Build, Compete &',
+      default: 'G. Pulla Reddy Engineering College',
       trim: true,
     },
     heroHighlight: {
       type: String,
-      default: 'Ship Real Software',
+      default: "Coders' Club · Department of ECS",
       trim: true,
     },
     heroSubtitle: {
